@@ -1,0 +1,3455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>行动诊断表 v5 · 10 天赋采样仪表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Inter+Tight:wght@600;700;800;900&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════ */
+/*  V5 · DESIGN TOKEN · P2 全现代 emoji 调性                         */
+/* ═══════════════════════════════════════════════════════════════ */
+:root{
+  /* surface */
+  --surface-0:#fdfcfa;  --surface-1:#f6f4ef;  --surface-2:#eeebe3;  --surface-3:#e2ddd0;
+  --ink-0:#1a1614;      --ink-1:#3d342c;      --ink-2:#6b5e52;      --ink-3:#9a8d7e;      --ink-4:#c0b8a8;
+  /* accent · 单一蓝紫系 */
+  --accent:#5b6cff;     --accent-soft:#eef0ff; --accent-deep:#3947d4; --accent-glow:rgba(91,108,255,.22);
+  /* semantic */
+  --good:#22c55e;       --warn:#f59e0b;        --danger:#ef4444;
+  /* 4 zone */
+  --z-flow:#22c55e;     --z-frustration:#ef4444; --z-dormant:#9ca3af; --z-discard:#f59e0b;
+  /* 10 talent (保留) */
+  --t-shibei:#7c4dbe;   --t-xiaoyao:#5b7fc7;   --t-yunchou:#65875a;  --t-liaoyuan:#e5512a;
+  --t-fangwai:#5b8db5;  --t-puti:#c089b5;      --t-kuxing:#8a6e54;   --t-wenlu:#6f9486;
+  --t-qianshou:#d39d2c; --t-baixiao:#2c4a78;
+  /* 8 state */
+  --s-asleep:#9a8d7e;   --s-awake:#b08962;     --s-trial:#e5512a;    --s-overflow:#e26144;
+  --s-backfire:#a8262a; --s-reorder:#5b7fc7;   --s-embody:#5a8c5a;   --s-return:#d39d2c;
+  /* radius */
+  --r-xs:6px; --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px; --r-pill:999px;
+  /* shadow */
+  --sh-sm:0 1px 2px rgba(20,15,10,.04), 0 1px 4px rgba(20,15,10,.06);
+  --sh-md:0 2px 6px rgba(20,15,10,.05), 0 8px 20px rgba(20,15,10,.08);
+  --sh-lg:0 10px 28px rgba(20,15,10,.10), 0 20px 50px rgba(20,15,10,.10);
+  --sh-glow:0 8px 28px var(--accent-glow);
+  /* type */
+  --font-sans:"Inter","Noto Sans SC",-apple-system,sans-serif;
+  --font-display:"Inter Tight","Inter","Noto Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono",monospace;
+  --font-seal:"Noto Serif SC",serif;
+  /* timing */
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0 }
+/* FIX: 不要把 html/body 锁成 100%——会让 flex 子元素 .stage 被钉在 viewport 高度,
+   再叠 .stage{overflow:hidden} 就会把 view 1/2/5 等长内容下半截(包括"下一步"按钮)裁掉,
+   表现就是"看到了下一步但点不动 / 滚不到". */
+html,body{ min-height:100% }
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(800px 500px at 20% -10%, rgba(91,108,255,.06), transparent 60%),
+    radial-gradient(700px 500px at 110% 110%, rgba(255,170,80,.04), transparent 60%),
+    #f0ede5;
+  color:var(--ink-0); font-family:var(--font-sans); font-size:15px; line-height:1.6;
+  padding:clamp(16px,3vw,40px); display:flex; justify-content:center;
+}
+
+/* ─── Icon helper ─── */
+.ic{ width:1em; height:1em; stroke:currentColor; fill:none; stroke-width:2;
+     stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:-2px }
+.ic-sm{ width:14px; height:14px } .ic-lg{ width:18px; height:18px }
+.ic-xl{ width:22px; height:22px } .ic-xxl{ width:32px; height:32px; stroke-width:1.6 }
+
+/* ─── Stage container ─── */
+.stage{
+  width:min(960px, 100%); background:var(--surface-0); border-radius:var(--r-xl);
+  box-shadow:var(--sh-lg); overflow:hidden; position:relative; isolation:isolate;
+}
+.stage::before{
+  content:""; position:absolute; inset:0;
+  background-image:radial-gradient(rgba(120,90,60,.04) 1px, transparent 1px);
+  background-size:6px 6px; pointer-events:none; opacity:.5; z-index:0;
+}
+
+/* ─── Top bar / progress ─── */
+.top{ display:flex; align-items:center; justify-content:space-between;
+      padding:20px 28px 0; position:relative; z-index:1 }
+.step-badge{
+  display:inline-flex; align-items:center; gap:8px;
+  background:var(--accent); color:#fff;
+  padding:6px 12px; border-radius:var(--r-pill);
+  font-family:var(--font-display); font-weight:700; font-size:12px; letter-spacing:.06em;
+}
+.step-badge .dot{ width:6px; height:6px; border-radius:50%; background:#fff; opacity:.7; }
+.brand{ font-size:11px; color:var(--ink-3); letter-spacing:.22em; font-weight:600; font-family:var(--font-mono) }
+.progress{ display:flex; gap:6px; padding:14px 28px 0; position:relative; z-index:1 }
+.progress .seg{ flex:1; height:4px; border-radius:2px; background:var(--surface-2); overflow:hidden; position:relative }
+.progress .seg.done::after, .progress .seg.curr::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg, var(--accent-deep), var(--accent));
+  transform-origin:left;
+}
+.progress .seg.curr::after{
+  background:linear-gradient(90deg, var(--accent-deep), var(--accent) 70%, var(--surface-2) 70%);
+  animation:fill .5s ease forwards;
+}
+@keyframes fill{ from{ transform:scaleX(0) } to{ transform:scaleX(1) } }
+
+/* ─── View · Apple-grade view transition ─── */
+.view{ padding:24px 28px 30px; position:relative; z-index:1; min-height:480px;
+       display:none; }
+.view.active{ display:block; animation: viewIn .42s cubic-bezier(.32, 1.2, .42, 1) both }
+@keyframes viewIn{ from{ opacity:0; transform:translateY(16px) } to{ opacity:1; transform:translateY(0) } }
+
+/* ─── Reduced motion · 用户辅助偏好优先 ─── */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ─── Predictive UX: 填完的卡片右上角 ✓ ─── */
+.card.touched::before{
+  content:""; position:absolute; top:10px; right:10px;
+  width:18px; height:18px; border-radius:50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(34,197,94,.35);
+  z-index:3; pointer-events:none;
+  animation: tickIn .42s cubic-bezier(.32, 1.2, .42, 1);
+}
+.card.touched::after{
+  content:""; position:absolute; top:14px; right:14px;
+  width:10px; height:5px; border-left:2px solid #fff; border-bottom:2px solid #fff;
+  transform: rotate(-45deg); z-index:4; pointer-events:none;
+}
+@keyframes tickIn{
+  0%{ transform: scale(0); opacity:0 }
+  60%{ transform: scale(1.18); opacity:1 }
+  100%{ transform: scale(1); opacity:1 }
+}
+.card{ position: relative; }
+
+/* ─── Predictive UX: disabled button 显示进度 hint ─── */
+.btn[disabled][data-hint]{ position:relative; }
+.btn[disabled][data-hint]::after{
+  content: attr(data-hint);
+  position: absolute; bottom: calc(100% + 8px); left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--ink-0); color: #fff;
+  padding: 6px 12px; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 500; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease, transform .25s cubic-bezier(.32, 1.2, .42, 1);
+}
+.btn[disabled][data-hint]::before{
+  content:""; position: absolute; bottom: 100%; left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  border: 5px solid transparent; border-top-color: var(--ink-0);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s ease, transform .25s cubic-bezier(.32, 1.2, .42, 1);
+}
+.btn[disabled][data-hint]:hover::after,
+.btn[disabled][data-hint]:hover::before{
+  opacity: 1; transform: translateX(-50%) translateY(0);
+}
+
+/* ─── Card hover/select micro-motion ─── */
+.reason-card, .chip, .emo-cell:not(.empty), .honey-cell, .tree-tile{
+  transition: transform .2s cubic-bezier(.32, 1.2, .42, 1),
+              background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.reason-card:active, .chip:active, .tree-tile:active{ transform: scale(.96); }
+.btn{ transition: transform .15s cubic-bezier(.32, 1.2, .42, 1), box-shadow .2s ease, background .2s ease; }
+
+/* ─── Headings ─── */
+h1.title{ font-family:var(--font-display); font-weight:800;
+  font-size:clamp(26px, 4vw, 36px); line-height:1.2; margin:14px 0 6px; letter-spacing:-.01em }
+.subtitle{ font-family:var(--font-display); font-weight:600;
+  font-size:clamp(15px, 2vw, 18px); color:var(--ink-1); margin:0 0 12px }
+.lede{ color:var(--ink-2); font-size:14px; margin:0 0 22px; max-width:580px; line-height:1.7 }
+.step-eyebrow{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:5px 12px; background:var(--accent-soft); color:var(--accent-deep);
+  border-radius:var(--r-pill); font-size:11px; letter-spacing:.1em; font-weight:700;
+  font-family:var(--font-mono); margin-bottom:12px;
+}
+
+/* ─── Type affordance badge ─── */
+.type-tag{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 10px; background:var(--tt-bg, var(--accent-soft));
+  color:var(--tt-fg, var(--accent-deep));
+  border-radius:var(--r-sm); font-size:10.5px; font-weight:700;
+  letter-spacing:.04em; font-family:var(--font-mono);
+}
+.type-tag .ic, .type-tag svg{ width:11px !important; height:11px !important;
+  stroke:currentColor; fill:none; stroke-width:2.4; flex-shrink:0; vertical-align:-1px }
+.type-tag svg circle[fill="currentColor"]{ fill:currentColor; stroke:none }
+/* 全局兜底:任何遗漏 size 的内联 SVG 都不许撑爆容器 */
+.stage svg:not([width]):not([height]):not(.geo):not(.radar-svg){ max-width:1.2em; max-height:1.2em }
+.type-tag.tt-single{ --tt-bg:#eef0ff; --tt-fg:#3947d4 }
+.type-tag.tt-multi { --tt-bg:#fef0e6; --tt-fg:#c8431c }
+.type-tag.tt-scale { --tt-bg:#eaf6ec; --tt-fg:#3d7a45 }
+.type-tag.tt-order { --tt-bg:#fff4d6; --tt-fg:#9a6a14 }
+.type-tag.tt-fork  { --tt-bg:#f5ecf2; --tt-fg:#8b4a82 }
+.type-tag.tt-input { --tt-bg:#f0f0ef; --tt-fg:#3d342c }
+
+/* ─── Card container ─── */
+.card{
+  background:#fff; border:1.5px solid var(--surface-2); border-radius:var(--r-lg);
+  padding:18px 20px; margin-bottom:12px; box-shadow:var(--sh-sm);
+  transition:transform .2s var(--ease-out), box-shadow .2s, border-color .2s;
+}
+.card:hover{ transform:translateY(-1px); box-shadow:var(--sh-md) }
+.card.touched{ border-color:var(--accent); box-shadow:var(--sh-glow) }
+.card-head{ display:flex; align-items:flex-start; gap:14px; margin-bottom:14px }
+.card-head .icbox{
+  width:42px; height:42px; border-radius:var(--r-md);
+  background:var(--accent-soft); color:var(--accent-deep);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  transition:transform .3s var(--ease-spring), background .2s, color .2s;
+}
+.card-head .icbox .ic{ width:22px; height:22px; transition:transform .25s var(--ease-spring) }
+.card.touched .card-head .icbox{ background:var(--accent); color:#fff; transform:rotate(-6deg) }
+.card-head .info{ flex:1; min-width:0 }
+.card-head .q{ font-family:var(--font-display); font-weight:700; font-size:16px;
+  color:var(--ink-0); margin-top:6px; line-height:1.35 }
+.card-head .sub{ font-size:12px; color:var(--ink-2); margin-top:4px; line-height:1.5 }
+.card-head .meta-row{ display:flex; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap }
+
+/* ─── Smart select (dropdown for goal/why) ─── */
+.smart-sel{ position:relative; background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-md); transition:border .2s; }
+.smart-sel:hover{ border-color:var(--ink-4) }
+.smart-sel.open{ border-color:var(--accent); box-shadow:var(--sh-glow) }
+.ss-cur{ display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; user-select:none }
+.ss-cur .val{ flex:1; font-size:14px; color:var(--ink-0); min-height:20px }
+.ss-cur .val.placeholder{ color:var(--ink-3) }
+.ss-cur .chev{ color:var(--ink-2); transition:transform .2s }
+.smart-sel.open .chev{ transform:rotate(180deg) }
+.ss-list{ max-height:0; overflow:hidden; transition:max-height .25s ease; border-top:1px solid transparent }
+.smart-sel.open .ss-list{ max-height:360px; overflow-y:auto; border-top-color:var(--surface-2) }
+.ss-item{ padding:10px 14px; cursor:pointer; font-size:13.5px; color:var(--ink-1);
+  display:flex; align-items:center; gap:10px; transition:background .12s; }
+.ss-item:hover{ background:var(--surface-1) }
+.ss-item .ic{ color:var(--ink-3) }
+.ss-item.custom{ border-top:1px dashed var(--surface-2); color:var(--accent-deep); font-weight:600 }
+.ss-edit{ display:none; padding:10px 14px; border-top:1px solid var(--surface-2); background:var(--surface-1); gap:8px }
+.smart-sel.editing .ss-edit{ display:flex }
+.smart-sel.editing .ss-list{ max-height:0 }
+.ss-edit input{ flex:1; border:1px solid var(--surface-3); background:#fff; padding:7px 11px;
+  border-radius:var(--r-sm); font:inherit; font-size:13px }
+.ss-edit input:focus{ outline:none; border-color:var(--accent) }
+.ss-edit button{ appearance:none; border:none; background:var(--ink-0); color:#fff;
+  padding:7px 13px; border-radius:var(--r-sm); cursor:pointer; font:inherit; font-size:12px; font-weight:600 }
+
+/* ─── Goal tree (分叉树) ─── */
+.tree-stage{ display:flex; flex-direction:column; gap:10px }
+.tree-row{ display:flex; gap:8px; flex-wrap:wrap }
+.tree-tile{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:10px 14px; background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-pill); cursor:pointer; user-select:none;
+  font-size:13.5px; color:var(--ink-1); font-weight:500;
+  transition:all .2s var(--ease-spring);
+}
+.tree-tile:hover{ background:var(--surface-1); border-color:var(--ink-4); transform:translateY(-1px) }
+.tree-tile.on{ background:var(--accent); border-color:var(--accent); color:#fff;
+  box-shadow:var(--sh-glow); transform:translateY(-1px) }
+.tree-tile .em{ font-size:16px }
+.tree-row.sub{ padding-left:14px; margin-top:2px }
+.tree-row.sub .tree-tile{ font-size:12.5px; padding:7px 12px }
+.tree-row.sub .tree-tile.on{ background:var(--accent-deep) }
+
+/* ─── Time slider ─── */
+.time-slider{ position:relative; height:64px; background:linear-gradient(90deg, #eef0ff, #f5ecf2);
+  border-radius:var(--r-pill); padding:8px 14px; display:flex; align-items:center; gap:10px }
+.time-slider .ts-track{ position:absolute; left:14px; right:14px; top:50%; transform:translateY(-50%);
+  height:6px; background:rgba(0,0,0,.08); border-radius:3px; pointer-events:none }
+.time-slider .ts-track .ts-fill{ position:absolute; left:0; top:0; bottom:0;
+  background:linear-gradient(90deg, var(--accent-deep), var(--accent)); border-radius:3px;
+  transition: width .42s cubic-bezier(.32, 1.2, .42, 1); }
+.time-slider.dragging .ts-track .ts-fill{ transition: none; }
+.time-slider .ts-marks{ position:absolute; left:14px; right:14px; top:8px; bottom:8px;
+  display:flex; justify-content:space-between; pointer-events:none }
+.time-slider .ts-mark{ flex:0 0 auto; text-align:center; font-size:10px; color:var(--ink-2);
+  display:flex; flex-direction:column; align-items:center; gap:4px; font-weight:600; pointer-events:auto; cursor:pointer; user-select:none }
+.time-slider .ts-mark::before{ content:""; width:2px; height:8px; background:var(--ink-3); border-radius:1px }
+.time-slider .ts-mark.on{ color:var(--accent-deep) }
+.time-slider .ts-mark.on::before{ background:var(--accent); height:12px }
+/* APPLE-LEVEL: thumb 用 translate3d(px) 而非 left/calc——GPU 合成,0 layout 成本.
+   --tx-px 由 JS 实测容器宽度后注入(配合 ResizeObserver). --thumb-s 控制 press scale, 独立 transition. */
+.time-slider .ts-thumb{ position:absolute; top:50%; left:0;
+  transform: translate3d(var(--tx-px, 14px), -50%, 0) scale(var(--thumb-s, 1));
+  width:32px; height:32px; background:#fff; border:2.5px solid var(--accent);
+  border-radius:50%; box-shadow:var(--sh-md); display:flex; align-items:center; justify-content:center;
+  font-weight:800; color:var(--accent-deep); font-size:11px; cursor:grab; z-index:2;
+  transition: transform .42s cubic-bezier(.32, 1.2, .42, 1), box-shadow .18s ease;
+  will-change: transform; touch-action: none; pointer-events:auto }
+.time-slider.dragging .ts-thumb{ transition: none; cursor:grabbing; }
+.time-slider.dragging .ts-thumb,
+.time-slider .ts-thumb:hover{
+  box-shadow: 0 14px 32px rgba(91,108,255,.35), 0 0 0 6px rgba(91,108,255,.10);
+}
+.time-slider.dragging{ --thumb-s: 1.12; }
+.time-slider .ts-thumb:focus-visible{ outline:none; box-shadow: 0 0 0 4px rgba(91,108,255,.35), var(--sh-md); }
+.time-slider:hover .ts-thumb{ box-shadow:var(--sh-glow) }
+.time-slider .ts-cap{ position:absolute; bottom:-22px; left:0; right:0; text-align:center;
+  font-size:11px; color:var(--ink-2) }
+.field-time{ padding-bottom:18px }
+
+/* ─── Reason cards (multi-select 2) ─── */
+.reason-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px }
+@media (max-width:640px){ .reason-grid{ grid-template-columns:repeat(2, 1fr) } }
+.reason-card{
+  padding:12px 10px; background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-md); cursor:pointer; user-select:none;
+  display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+  font-size:12px; color:var(--ink-1); font-weight:500;
+  transition:all .2s var(--ease-spring); position:relative;
+}
+.reason-card:hover{ border-color:var(--accent); transform:translateY(-2px); background:var(--accent-soft) }
+.reason-card.on{ background:var(--accent); border-color:var(--accent); color:#fff }
+.reason-card.on::after{ content:""; position:absolute; top:6px; right:6px; width:14px; height:14px; background:#fff;
+  border-radius:50%; box-shadow:inset 0 0 0 4px var(--accent-deep) }
+.reason-card .em{ font-size:22px; line-height:1 }
+.reason-card.disabled{ opacity:.4; cursor:not-allowed }
+.reason-card.disabled:hover{ transform:none; background:#fff }
+
+/* ─── Emotion hex grid (valence × arousal) ─── */
+.emo-stage{ position:relative; padding:20px 14px 14px; background:linear-gradient(135deg, #f5ecf2, #eef0ff);
+  border-radius:var(--r-lg); border:1.5px solid var(--surface-2) }
+.emo-axis-x, .emo-axis-y{ position:absolute; font-size:9.5px; color:var(--ink-3); letter-spacing:.2em; font-weight:600 }
+.emo-axis-x{ bottom:-2px; left:14px; right:14px; display:flex; justify-content:space-between }
+.emo-axis-y{ top:14px; bottom:14px; left:-2px; display:flex; flex-direction:column; justify-content:space-between;
+  writing-mode:vertical-rl; transform:rotate(180deg) }
+.emo-grid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:7px }
+@media (max-width:640px){ .emo-grid{ grid-template-columns:repeat(5, 1fr) } }
+.emo-cell{
+  aspect-ratio:1/1; min-height:54px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  background:#fff; border:1.5px solid var(--surface-2); border-radius:var(--r-md);
+  cursor:pointer; user-select:none; position:relative;
+  transition:all .2s var(--ease-spring);
+}
+.emo-cell:hover{ transform:translateY(-2px) scale(1.04); border-color:var(--accent); z-index:2 }
+.emo-cell.on{ background:var(--ink-0); color:#fff; border-color:var(--ink-0); transform:scale(1.06) }
+.emo-cell .em{ font-size:20px; line-height:1 }
+.emo-cell .lab{ font-size:9.5px; color:var(--ink-2); line-height:1.1; text-align:center; padding:0 2px; font-weight:500 }
+.emo-cell.on .lab{ color:rgba(255,255,255,.85) }
+.emo-cell.empty{ visibility:hidden }
+
+/* ─── Chip cloud (failure scenarios) ─── */
+.cat-stack{ display:flex; flex-direction:column; gap:14px }
+.cat-card{
+  background:linear-gradient(180deg, var(--cat-tint, var(--surface-1)) 0%, #fff 50%);
+  border:1.5px solid var(--cat-color, var(--surface-2)); border-radius:var(--r-lg); padding:14px 16px;
+}
+.cat-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px;
+  padding-bottom:8px; border-bottom:1px dashed var(--cat-color, var(--surface-2)) }
+.cat-head .ic-box{
+  width:36px; height:36px; border-radius:var(--r-sm);
+  background:var(--cat-color, var(--ink-0)); color:#fff;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.cat-head .ic-box .ic{ width:18px; height:18px; stroke-width:2 }
+.cat-head .cat-name{ font-family:var(--font-display); font-weight:700; font-size:14.5px; color:var(--ink-0) }
+.cat-head .cat-sub{ font-size:11px; color:var(--ink-2); margin-top:2px }
+.cat-head .cat-cnt{ margin-left:auto; font-size:11px; font-weight:700;
+  padding:3px 9px; background:var(--cat-color, var(--ink-0)); color:#fff;
+  border-radius:var(--r-pill); min-width:30px; text-align:center; font-family:var(--font-mono) }
+.cat-head .cat-cnt.zero{ background:var(--surface-2); color:var(--ink-3) }
+.chip-cloud{ display:flex; flex-wrap:wrap; gap:6px }
+.chip{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:6px 11px; background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-pill); cursor:pointer; user-select:none;
+  font-size:12.5px; color:var(--ink-1); font-weight:500;
+  transition:all .2s var(--ease-spring); position:relative;
+}
+.chip:hover{ border-color:var(--cat-color, var(--accent)); transform:translateY(-2px) }
+.chip.on{ background:var(--cat-color, var(--accent)); border-color:var(--cat-color, var(--accent)); color:#fff }
+.chip .em{ font-size:14px }
+.chip[data-tt]:hover::after{
+  content:attr(data-tt); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+  background:var(--ink-0); color:#fff; padding:6px 10px; border-radius:var(--r-sm);
+  font-size:11px; white-space:nowrap; max-width:280px; white-space:normal; min-width:160px;
+  line-height:1.4; z-index:10; pointer-events:none; box-shadow:var(--sh-md);
+}
+
+/* ─── Slider (1-5 rating) ─── */
+.slider{ position:relative; height:54px; margin:6px 0 4px;
+  background:linear-gradient(90deg, var(--surface-1), var(--surface-2));
+  border-radius:var(--r-pill); padding:0 10px; display:flex; align-items:center; cursor:pointer }
+.slider .track{ position:absolute; left:10px; right:10px; top:50%; transform:translateY(-50%);
+  height:8px; background:rgba(0,0,0,.08); border-radius:4px; pointer-events:none }
+.slider .track .fill{ position:absolute; left:0; top:0; bottom:0;
+  background:linear-gradient(90deg, var(--accent-deep), var(--accent));
+  border-radius:4px; transition: width .42s cubic-bezier(.32, 1.2, .42, 1); width:0 }
+.slider.dragging .track .fill{ transition: none; }
+.slider .ticks{ position:absolute; left:10px; right:10px; top:50%; transform:translateY(-50%);
+  display:flex; justify-content:space-between; pointer-events:none }
+.slider .tick{ width:8px; height:8px; background:rgba(255,255,255,.7); border-radius:50%; border:1.5px solid rgba(0,0,0,.1) }
+/* APPLE-LEVEL slider thumb: translate3d + dragging 状态机 */
+.slider .thumb{ position:absolute; top:50%; left:0;
+  transform: translate3d(var(--tx-px, 10px), -50%, 0) scale(var(--thumb-s, 1));
+  width:38px; height:38px; background:#fff; border:2.5px solid var(--accent);
+  border-radius:50%; box-shadow:var(--sh-md);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; color:var(--accent-deep); font-size:14px; cursor:grab; z-index:2;
+  transition: transform .42s cubic-bezier(.32, 1.2, .42, 1), box-shadow .18s ease, background .2s ease, color .2s ease;
+  will-change: transform; touch-action: none; user-select:none }
+.slider .thumb:active{ cursor:grabbing }
+.slider.dragging .thumb{ transition: none; cursor:grabbing; }
+.slider.dragging{ --thumb-s: 1.14; }
+.slider:hover .thumb,
+.slider.dragging .thumb{ box-shadow: 0 14px 32px var(--accent-glow), 0 0 0 6px var(--accent-soft); }
+.slider .thumb.touched{ background:var(--accent); color:#fff }
+.slider .thumb:focus-visible{ outline:none; box-shadow: 0 0 0 4px rgba(91,108,255,.35), var(--sh-md); }
+.slider-legend{ display:flex; justify-content:space-between; padding:8px 4px 0;
+  font-size:10.5px; color:var(--ink-3); font-weight:500 }
+.slider-legend .mid{ color:var(--ink-4) }
+
+/* ─── Bipolar slider (axis maturity) ─── */
+.bipolar{ position:relative; height:64px; margin:8px 0 4px;
+  background:linear-gradient(90deg, var(--pole-l-color, #eef0ff) 0%, #fff 50%, var(--pole-r-color, #fff4d6) 100%);
+  border-radius:var(--r-pill); padding:0 10px; display:flex; align-items:center; cursor:pointer; border:1.5px solid var(--surface-2) }
+.bipolar .bp-track{ position:absolute; left:10px; right:10px; top:50%; transform:translateY(-50%);
+  height:4px; background:rgba(0,0,0,.06); border-radius:2px; pointer-events:none }
+.bipolar .bp-mid{ position:absolute; left:50%; top:14px; bottom:14px; width:1px;
+  background:rgba(0,0,0,.12); pointer-events:none }
+.bipolar .bp-mid::after{ content:"⇄"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  background:#fff; padding:0 6px; font-size:11px; color:var(--ink-3) }
+/* APPLE-LEVEL bipolar thumb */
+.bipolar .bp-thumb{ position:absolute; top:50%; left:0;
+  transform: translate3d(var(--tx-px, 50%), -50%, 0) scale(var(--thumb-s, 1));
+  width:42px; height:42px; background:#fff; border:2.5px solid var(--ink-0);
+  border-radius:50%; box-shadow:var(--sh-md);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; color:var(--ink-0); font-size:13px; cursor:grab; z-index:2;
+  transition: transform .42s cubic-bezier(.32, 1.2, .42, 1), border-color .25s, color .25s, box-shadow .18s ease;
+  will-change: transform; touch-action: none; user-select:none;
+}
+.bipolar .bp-thumb:active{ cursor:grabbing }
+.bipolar.dragging .bp-thumb{ transition: none; cursor:grabbing; }
+.bipolar.dragging{ --thumb-s: 1.10; }
+.bipolar.dragging .bp-thumb{ box-shadow: 0 14px 32px rgba(0,0,0,.18); }
+.bipolar .bp-thumb:focus-visible{ outline:none; box-shadow: 0 0 0 4px rgba(91,108,255,.35), var(--sh-md); }
+.bipolar.left  .bp-thumb{ border-color:var(--pole-l-strong, var(--accent)); color:var(--pole-l-strong, var(--accent)) }
+.bipolar.right .bp-thumb{ border-color:var(--pole-r-strong, var(--warn)); color:var(--pole-r-strong, var(--warn)) }
+.bipolar .bp-poles{ position:absolute; top:8px; left:14px; right:14px;
+  display:flex; justify-content:space-between; font-size:10px; color:var(--ink-2); font-weight:600; pointer-events:none }
+
+/* ─── Honeycomb (12 scenarios pick 3) ─── */
+.honey-stage{ position:relative; padding:18px 0 8px }
+.honey-slots{ display:flex; gap:10px; justify-content:center; margin-bottom:18px; height:72px; align-items:center }
+.honey-slot{
+  width:64px; height:72px; clip-path:polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background:var(--surface-1); position:relative;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  color:var(--ink-3); transition:all .35s var(--ease-spring);
+}
+.honey-slot::before{ content:attr(data-n); position:absolute; bottom:5px; right:7px;
+  font-size:9px; color:var(--ink-3); font-family:var(--font-mono); font-weight:700 }
+.honey-slot .em{ font-size:18px; opacity:.4 }
+.honey-slot .nm{ font-size:9px; opacity:.4 }
+.honey-slot.filled{ background:var(--accent); color:#fff }
+.honey-slot.filled::before{ color:#fff; opacity:.6 }
+.honey-slot.filled .em, .honey-slot.filled .nm{ opacity:1 }
+
+.honey-comb{ display:flex; flex-direction:column; gap:0; align-items:center; position:relative }
+.honey-row{ display:flex; gap:8px; margin-bottom:-18px }
+.honey-row.off{ margin-left:36px }
+.honey-cell{
+  width:72px; height:82px; clip-path:polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background:#fff; position:relative;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  cursor:pointer; user-select:none; transition:transform .25s var(--ease-spring), background .25s;
+  will-change:transform;
+}
+.honey-cell:hover{ transform:translate(var(--mx, 0), var(--my, 0)) scale(1.15); z-index:5 }
+.honey-cell.selected{ background:linear-gradient(135deg, var(--accent), var(--accent-deep)); color:#fff }
+.honey-cell.disabled{ opacity:.35; cursor:not-allowed }
+.honey-cell.disabled:hover{ transform:none }
+.honey-cell .em{ font-size:24px; line-height:1 }
+.honey-cell .nm{ font-size:9.5px; color:var(--ink-1); font-weight:600; max-width:60px;
+  text-align:center; line-height:1.1; padding:0 4px }
+.honey-cell.selected .nm{ color:#fff }
+.honey-cell .num{
+  position:absolute; top:8px; left:50%; transform:translateX(-50%);
+  width:20px; height:20px; background:#fff; color:var(--accent-deep);
+  border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:800; font-family:var(--font-display);
+  opacity:0; transition:opacity .2s, transform .25s var(--ease-spring);
+  box-shadow:var(--sh-sm);
+}
+.honey-cell.selected .num{ opacity:1; transform:translateX(-50%) scale(1) }
+
+/* ─── Buttons ─── */
+.actions{ display:flex; gap:10px; align-items:center; margin-top:24px; flex-wrap:wrap }
+.actions .spacer{ flex:1 }
+.btn{
+  appearance:none; border:none; cursor:pointer; font:inherit; font-weight:600;
+  padding:11px 18px; border-radius:var(--r-pill);
+  display:inline-flex; align-items:center; gap:8px; font-size:13.5px;
+  transition:transform .15s var(--ease-spring), box-shadow .2s, background .2s;
+}
+.btn:active{ transform:translateY(1px) scale(.97) }
+.btn-primary{
+  background:linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color:#fff; box-shadow:var(--sh-glow);
+}
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 12px 30px rgba(91,108,255,.35) }
+.btn-ghost{ background:var(--surface-1); color:var(--ink-1); border:1px solid var(--surface-2) }
+.btn-ghost:hover{ background:var(--surface-2); border-color:var(--ink-4) }
+.btn:disabled{ opacity:.4; cursor:not-allowed; transform:none; box-shadow:none }
+.count-pill{
+  display:inline-flex; align-items:center; gap:4px; padding:3px 10px;
+  background:var(--accent); color:#fff; border-radius:var(--r-pill);
+  font-size:11px; font-family:var(--font-mono); font-weight:700;
+}
+.count-pill.zero{ background:var(--surface-2); color:var(--ink-3) }
+
+/* ─── Footer ─── */
+.footnote{ text-align:center; color:var(--ink-3); font-size:11px;
+  padding:14px 28px 18px; border-top:1px solid var(--surface-2);
+  background:var(--surface-1); position:relative; z-index:1; letter-spacing:.05em }
+
+/* ═══════════════════════════════════════════════════════════════ */
+/*  RESULT page                                                     */
+/* ═══════════════════════════════════════════════════════════════ */
+.res-head{ padding:0 0 18px }
+.res-eyebrow{ display:inline-flex; align-items:center; gap:6px;
+  font-size:11px; color:var(--accent-deep); letter-spacing:.2em; font-weight:700;
+  font-family:var(--font-mono); margin-bottom:8px }
+.res-title{ font-family:var(--font-display); font-weight:900; font-size:clamp(28px,4.4vw,38px);
+  color:var(--ink-0); margin:0 0 6px; line-height:1.1 }
+.res-meta{ font-size:12px; color:var(--ink-3); letter-spacing:.08em; font-family:var(--font-mono) }
+
+/* ─── Hero card (fingerprint) ─── */
+.hero{
+  background:linear-gradient(135deg, var(--ink-0) 0%, #2a221e 60%, #3a2a22 100%);
+  color:#fff; border-radius:var(--r-xl); overflow:hidden; position:relative;
+  margin-bottom:18px;
+}
+.hero::before{ content:""; position:absolute; inset:0;
+  background:radial-gradient(400px 250px at 90% 80%, var(--hero-glow, rgba(91,108,255,.18)), transparent 65%),
+             radial-gradient(300px 200px at 10% 10%, rgba(217,191,149,.06), transparent 60%);
+  pointer-events:none }
+.hero-grid{ display:grid; grid-template-columns:1fr 220px; gap:24px;
+  padding:26px 28px; position:relative; z-index:1; align-items:center }
+@media (max-width:640px){ .hero-grid{ grid-template-columns:1fr; padding:22px } .hero-emblem{ margin:0 auto } }
+.hero-eyebrow{ font-size:10.5px; letter-spacing:.3em; color:#d9bf95; margin-bottom:8px; font-weight:700; font-family:var(--font-mono) }
+.hero-title{ font-family:var(--font-display); font-weight:900;
+  font-size:clamp(24px, 3.4vw, 30px); line-height:1.25; margin:0 0 12px;
+  background:linear-gradient(180deg, #fff 0%, #d9bf95 130%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  display:flex; flex-wrap:wrap; gap:6px 0; align-items:center }
+.hero-title .sep{ color:#d9bf95; opacity:.5; margin:0 8px; -webkit-text-fill-color:#d9bf95 }
+.hero-states{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px }
+.hero-state{ display:inline-flex; align-items:center; gap:5px;
+  padding:4px 10px; background:rgba(255,255,255,.07);
+  border:1px solid rgba(217,191,149,.18); border-radius:var(--r-pill);
+  font-size:11px; color:#e8ddc9 }
+.hero-state .seal{ width:18px; height:18px; border-radius:5px; background:var(--seal-bg);
+  color:#fff; display:inline-flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:10px; flex-shrink:0 }
+.hero-desc{ font-size:13px; color:#d8c8b8; line-height:1.7; margin:0; max-width:480px }
+.hero-desc .hl{ color:#fff; font-weight:700 }
+.hero-desc .state-mark{ display:inline-block; padding:1px 7px; border-radius:5px;
+  background:var(--state-bg, rgba(255,255,255,.1)); color:var(--state-fg, #fff); font-weight:700; margin:0 2px }
+
+/* 复合印章 emblem (3 seals + Reuleaux geometry) */
+.hero-emblem{ width:220px; height:220px; position:relative }
+.hero-emblem svg.geo{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.hero-emblem .hero-ip{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:130px; height:130px; object-fit:contain; border-radius:50%;
+  background:radial-gradient(circle, #fdfaf3 0%, #f3ecdd 100%);
+  box-shadow:0 10px 30px rgba(0,0,0,.18), inset 0 0 0 1px rgba(255,255,255,.5);
+  z-index:1;
+  animation:sealIn .7s var(--ease-spring) .08s backwards;
+}
+.he-seal{
+  position:absolute; width:84px; height:84px; border-radius:50%;
+  background:var(--seal-bg, var(--accent));
+  color:#fff; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:38px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.15);
+  border:3px solid rgba(255,255,255,.12);
+  transform-origin:center;
+  animation:sealIn .6s var(--ease-spring) backwards;
+}
+.he-seal.s1{ top:6px;  left:50%; transform:translateX(-50%); animation-delay:.05s }
+.he-seal.s2{ bottom:14px; left:14px; animation-delay:.18s }
+.he-seal.s3{ bottom:14px; right:14px; animation-delay:.31s }
+@keyframes sealIn{ from{ opacity:0; transform:translateX(-50%) scale(.3) rotate(-30deg) }
+                   to  { opacity:1 } }
+.he-seal.s2{ animation-name:sealIn2 } .he-seal.s3{ animation-name:sealIn3 }
+@keyframes sealIn2{ from{ opacity:0; transform:scale(.3) rotate(-30deg) } to{ opacity:1; transform:scale(1) rotate(-3deg) } }
+@keyframes sealIn3{ from{ opacity:0; transform:scale(.3) rotate(30deg) }  to{ opacity:1; transform:scale(1) rotate(3deg) } }
+
+/* 当 hero-ip 存在时，top 1 印章隐藏（IP 代替），top 2/3 缩小到角落 */
+.hero-emblem:has(.hero-ip) .he-seal.s1{ display:none }
+.hero-emblem:has(.hero-ip) .he-seal.s2{ width:54px; height:54px; font-size:24px; bottom:-4px; left:-4px }
+.hero-emblem:has(.hero-ip) .he-seal.s3{ width:54px; height:54px; font-size:24px; bottom:-4px; right:-4px }
+
+/* ─── Section header ─── */
+.res-section{ padding-top:22px }
+.sec-head{ display:flex; align-items:center; gap:10px; margin-bottom:14px }
+.sec-head .bar{ width:3px; height:18px; background:var(--accent); border-radius:2px }
+.sec-head .ic-box{ width:28px; height:28px; border-radius:var(--r-sm);
+  background:var(--surface-1); color:var(--accent-deep); display:flex; align-items:center; justify-content:center }
+.sec-head .ic-box .ic{ width:15px; height:15px }
+.sec-head .title{ font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--ink-0) }
+.sec-head .sub{ margin-left:auto; font-size:11.5px; color:var(--ink-3) }
+
+/* ─── Clifton matrix ─── */
+.matrix-wrap{ background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-lg); padding:18px 16px; box-shadow:var(--sh-sm) }
+.matrix{ display:grid; grid-template-columns:repeat(5, 1fr); gap:8px }
+.mx-colhead{
+  padding:10px 4px 8px; text-align:center;
+  border-bottom:3px solid var(--col-c, var(--accent));
+  font-family:var(--font-display); font-weight:700; font-size:11.5px;
+  color:var(--ink-1); letter-spacing:.1em;
+}
+.mx-cell{
+  aspect-ratio:1/1.15; padding:10px 8px; border-radius:var(--r-md);
+  background:var(--cell-bg, var(--surface-1)); color:var(--cell-fg, var(--ink-1));
+  display:flex; flex-direction:column; justify-content:space-between; gap:4px;
+  position:relative; cursor:default; transition:all .25s var(--ease-spring);
+}
+.mx-cell:hover{ transform:translateY(-3px) scale(1.03); box-shadow:var(--sh-md); z-index:2 }
+.mx-cell .mx-rank{ font-family:var(--font-display); font-weight:900;
+  font-size:clamp(20px, 3vw, 28px); line-height:1; opacity:.95 }
+.mx-cell .mx-seal{ position:absolute; top:8px; right:8px; width:22px; height:22px;
+  border-radius:5px; background:rgba(255,255,255,.25); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:12px }
+.mx-cell .mx-name{ font-family:var(--font-display); font-weight:700; font-size:12.5px; line-height:1.2 }
+.mx-cell .mx-state{ display:inline-block; padding:1px 7px; border-radius:4px;
+  background:var(--state-pill-bg, rgba(255,255,255,.25));
+  color:var(--state-pill-fg, currentColor); font-size:9.5px; font-weight:600;
+  align-self:flex-start; font-family:var(--font-mono) }
+.mx-cell.r-top{ --cell-bg:var(--t-c); --cell-fg:#fff }
+.mx-cell.r-mid{ --cell-bg:color-mix(in srgb, var(--t-c) 60%, #fff); --cell-fg:#fff }
+.mx-cell.r-low{ --cell-bg:#fff; --cell-fg:var(--ink-2); border:1px solid var(--surface-2) }
+.mx-cell.r-low .mx-seal{ background:color-mix(in srgb, var(--t-c) 20%, transparent); color:var(--t-c) }
+.mx-cell.r-low .mx-rank{ color:var(--ink-3) }
+.mx-cell.r-low .mx-state{ background:var(--surface-1); color:var(--ink-3) }
+
+/* ─── Quadrant map (强度 × 成熟度) ─── */
+.quad-wrap{ background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-lg); padding:16px; box-shadow:var(--sh-sm) }
+.quad-stage{ position:relative; aspect-ratio:1.5/1; min-height:320px;
+  border-radius:var(--r-md); overflow:hidden; margin:6px 44px 28px 44px; }
+.quad-bg{ position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr }
+.quad-bg div{ position:relative }
+.quad-bg .q-tl{ background:linear-gradient(135deg, rgba(239,68,68,.10), transparent 60%); border-right:1px solid var(--surface-3); border-bottom:1px solid var(--surface-3) }
+.quad-bg .q-tr{ background:linear-gradient(225deg, rgba(34,197,94,.10), transparent 60%); border-bottom:1px solid var(--surface-3) }
+.quad-bg .q-bl{ background:linear-gradient(45deg, rgba(156,163,175,.10), transparent 60%); border-right:1px solid var(--surface-3) }
+.quad-bg .q-br{ background:linear-gradient(-45deg, rgba(91,127,199,.10), transparent 60%) }
+.quad-label{ position:absolute; padding:6px 10px; font-family:var(--font-display);
+  font-weight:700; font-size:11px; letter-spacing:.1em; pointer-events:none }
+.quad-label .sub{ display:block; font-size:9.5px; font-weight:400; opacity:.7;
+  letter-spacing:0; margin-top:2px; font-family:var(--font-sans) }
+.q-l-tl{ top:8px; left:10px; color:#a8262a }
+.q-l-tr{ top:8px; right:10px; text-align:right; color:#3d7a45 }
+.q-l-bl{ bottom:8px; left:10px; color:var(--ink-3) }
+.q-l-br{ bottom:8px; right:10px; text-align:right; color:var(--accent-deep) }
+.quad-dot{ position:absolute; transform:translate(-50%,-50%);
+  width:var(--sz, 36px); height:var(--sz, 36px); border-radius:50%;
+  background:var(--t-c); color:#fff; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:14px;
+  border:2px solid var(--state-c, #fff);
+  box-shadow:0 4px 12px rgba(0,0,0,.18);
+  transition:transform .2s var(--ease-spring), z-index 0s linear .2s; z-index:1 }
+.quad-dot:hover{ z-index:99; transform:translate(-50%,-50%) scale(1.25) }
+.quad-dot .qd-tip{ display:none; position:absolute; bottom:calc(100% + 8px); left:50%;
+  transform:translateX(-50%); background:var(--ink-0); color:#fff;
+  padding:7px 12px; border-radius:var(--r-sm); font-size:11px; white-space:nowrap;
+  font-family:var(--font-sans); font-weight:400;
+  box-shadow:var(--sh-md); z-index:100 }
+.quad-dot:hover .qd-tip{ display:block }
+.quad-yax{ position:absolute; left:14px; top:24px; bottom:36px;
+  display:flex; flex-direction:column; justify-content:space-between;
+  font-size:10px; color:var(--ink-3); writing-mode:vertical-rl; transform:rotate(180deg) }
+.quad-yax-label{ position:absolute; left:14px; top:50%; transform:translateY(-50%) rotate(-90deg);
+  transform-origin:center; font-size:11px; color:var(--ink-2); font-weight:700; letter-spacing:.15em }
+.quad-xax{ display:flex; justify-content:space-between; padding:0 8px;
+  font-size:10px; color:var(--ink-3); margin:6px 44px 0 44px }
+.quad-xax-label{ text-align:center; font-size:11px; color:var(--ink-2);
+  font-weight:700; letter-spacing:.15em; margin-top:6px }
+
+/* ─── Spectrum dual view ─── */
+.spec-tabs{ display:flex; gap:4px; background:var(--surface-1); border-radius:var(--r-pill);
+  padding:4px; margin-bottom:12px; align-self:flex-start; width:fit-content }
+.spec-tab{ appearance:none; border:none; background:transparent; color:var(--ink-2);
+  padding:6px 14px; border-radius:var(--r-pill); cursor:pointer; font:inherit;
+  font-size:12.5px; font-weight:600; transition:all .2s }
+.spec-tab.on{ background:#fff; color:var(--ink-0); box-shadow:var(--sh-sm) }
+.spec-list{ background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-lg); padding:14px 16px; box-shadow:var(--sh-sm); display:flex; flex-direction:column; gap:6px }
+.spec-row{ display:grid; grid-template-columns:30px 1fr 80px 70px; gap:12px;
+  align-items:center; padding:8px 6px; border-radius:var(--r-sm);
+  transition:background .15s }
+.spec-row:hover{ background:var(--surface-1) }
+.spec-row .sr-rank{ font-family:var(--font-mono); font-size:11px; color:var(--ink-3); font-weight:600; text-align:center }
+.spec-row .sr-name{ display:flex; align-items:center; gap:8px; font-family:var(--font-display);
+  font-weight:700; font-size:14px; color:var(--ink-0); min-width:0 }
+.spec-row .sr-name .seal{ width:var(--ssz, 32px); height:var(--ssz, 32px);
+  border-radius:var(--r-xs); background:var(--t-c); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:var(--ssf, 16px); flex-shrink:0;
+  transition:all .3s var(--ease-spring) }
+.spec-row .sr-name .meta{ font-size:10.5px; color:var(--ink-3); font-weight:500; margin-left:2px }
+.spec-row .sr-bar{ height:8px; background:var(--surface-2); border-radius:4px; overflow:hidden; position:relative }
+.spec-row .sr-bar .fill{ height:100%; border-radius:4px; width:0;
+  background:linear-gradient(90deg, var(--t-c) 0%, color-mix(in srgb, var(--t-c) 70%, white) 100%);
+  transition:width 1s var(--ease-out) }
+.spec-row .sr-state{ display:flex; gap:4px; align-items:center; font-size:10.5px;
+  color:var(--ink-2); font-family:var(--font-mono) }
+.spec-row .sr-state .pill{ display:inline-block; padding:2px 8px; border-radius:var(--r-pill);
+  background:var(--state-c); color:#fff; font-size:10px; font-weight:600; letter-spacing:.04em }
+
+/* radar */
+.radar-wrap{ background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-lg); padding:18px; box-shadow:var(--sh-sm); display:none }
+.radar-wrap.on{ display:block }
+.spec-list.off{ display:none }
+.radar-svg{ width:100%; max-width:520px; height:auto; display:block; margin:0 auto }
+
+/* ─── Talent detail top1 ─── */
+.td-stack{ display:flex; flex-direction:column; gap:12px }
+.td-primary{ background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-lg); overflow:hidden; box-shadow:var(--sh-sm) }
+.td-primary-head{ display:grid; grid-template-columns:1fr 110px; gap:18px;
+  padding:20px 22px;
+  background:linear-gradient(135deg, var(--t-tint, var(--surface-1)) 0%, #fff 70%);
+  border-bottom:1px dashed var(--surface-2); align-items:center }
+@media (max-width:640px){ .td-primary-head{ grid-template-columns:1fr 80px; padding:18px } }
+.td-eyebrow{ font-size:10px; letter-spacing:.2em; color:var(--ink-3);
+  font-weight:700; font-family:var(--font-mono); margin-bottom:4px }
+.td-name{ font-family:var(--font-display); font-weight:900; font-size:24px;
+  color:var(--ink-0); display:flex; align-items:center; gap:8px;
+  margin:0 0 6px; flex-wrap:wrap }
+.td-name .seal-big{ width:36px; height:36px; background:var(--t-c, var(--accent));
+  color:#fff; border-radius:var(--r-sm);
+  display:inline-flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:18px;
+  box-shadow:0 4px 12px var(--t-glow, rgba(91,108,255,.3)) }
+.td-state-tag{ display:inline-block; padding:3px 10px; background:var(--t-c, var(--accent));
+  color:#fff; border-radius:var(--r-xs); font-size:11px; font-weight:700; margin-bottom:6px }
+.td-tag{ font-family:var(--font-display); font-style:italic; font-size:13px;
+  color:var(--ink-2); margin:6px 0 12px }
+.td-meta{ display:flex; gap:18px; flex-wrap:wrap; font-size:11px; color:var(--ink-2) }
+.td-meta b{ display:block; color:var(--ink-0); font-size:14px; font-weight:800;
+  font-family:var(--font-mono); margin-top:2px }
+.td-emblem{ width:180px; height:180px; border-radius:50%;
+  background:radial-gradient(circle, var(--t-tint, var(--surface-2)) 0%, transparent 70%);
+  display:flex; align-items:center; justify-content:center; margin:0 auto; position:relative; flex-shrink:0 }
+.td-emblem::before{ content:""; position:absolute; inset:-6px; border-radius:50%;
+  border:1.5px dashed var(--t-c, var(--ink-3)); opacity:.3;
+  animation:rot 60s linear infinite }
+@keyframes rot{ to{ transform:rotate(360deg) } }
+.td-emblem .td-ip{ width:160px; height:160px; object-fit:contain; border-radius:50%;
+  background:linear-gradient(180deg, #fdfaf3, #f3ecdd);
+  box-shadow:0 12px 36px var(--t-glow, rgba(91,108,255,.3)),
+             inset 0 0 0 1px rgba(255,255,255,.6); }
+.td-emblem .td-seal-sm{ position:absolute; bottom:-2px; right:-4px;
+  width:42px; height:42px; background:var(--t-c, var(--accent));
+  color:#fff; border-radius:var(--r-sm);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:22px;
+  box-shadow:0 4px 14px var(--t-glow, rgba(91,108,255,.4)); transform:rotate(-3deg);
+  border:2px solid var(--surface-0); z-index:2 }
+.td-emblem .seal-xxl{ width:78px; height:78px; background:var(--t-c, var(--accent));
+  color:#fff; border-radius:var(--r-md);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:42px;
+  box-shadow:0 8px 24px var(--t-glow, rgba(91,108,255,.3)); transform:rotate(-3deg) }
+@media (max-width:640px){
+  .td-emblem{ width:130px; height:130px }
+  .td-emblem .td-ip{ width:118px; height:118px }
+  .td-emblem .td-seal-sm{ width:32px; height:32px; font-size:16px; bottom:0; right:0 }
+  .td-emblem .seal-xxl{ width:60px; height:60px; font-size:32px }
+}
+
+.td-body{ padding:18px 22px }
+.td-essence{ font-family:var(--font-display); font-size:13.5px; line-height:1.85;
+  color:var(--ink-1); margin:0 0 14px; padding-left:14px;
+  border-left:3px solid var(--t-c, var(--accent)); position:relative }
+.td-essence::first-letter{ font-family:var(--font-seal); font-size:32px; font-weight:900;
+  color:var(--t-c, var(--accent)); float:left; line-height:.95; padding:2px 7px 0 0 }
+.td-origin{ font-size:11.5px; color:var(--ink-3); margin:0 0 16px;
+  font-style:italic; padding-left:14px }
+
+.td-quote{ background:var(--ink-0); color:var(--surface-0);
+  border-radius:var(--r-md); padding:14px 18px; margin:0 0 16px; position:relative; overflow:hidden }
+.td-quote::after{ content:""; position:absolute; right:-30px; bottom:-30px;
+  width:120px; height:120px;
+  background:radial-gradient(circle, var(--t-glow, rgba(91,108,255,.2)), transparent 70%);
+  border-radius:50% }
+.td-quote .lab{ font-size:10px; letter-spacing:.2em; opacity:.65; margin-bottom:4px; font-family:var(--font-mono) }
+.td-quote .ttl{ font-family:var(--font-display); font-weight:900; font-size:16px; margin:0 0 8px; position:relative; z-index:1 }
+.td-quote .q{ font-family:var(--font-display); font-style:italic; font-size:14px;
+  border-left:2px solid rgba(255,255,255,.4); padding-left:10px; margin:0 0 8px;
+  line-height:1.5; color:#e8ddc9; position:relative; z-index:1 }
+.td-quote .desc{ font-size:12.5px; line-height:1.6; color:#d8c8b8; margin:0; position:relative; z-index:1 }
+
+/* gallup analysis paragraphs */
+.gallup{ margin-top:8px }
+.gallup-h{ display:flex; align-items:center; gap:8px;
+  font-family:var(--font-display); font-weight:700; font-size:13.5px;
+  color:var(--ink-0); margin:18px 0 12px; padding-bottom:8px;
+  border-bottom:1px solid var(--surface-2) }
+.gallup-h .ic{ color:var(--t-c, var(--accent-deep)) }
+.gallup-h .ttl{ flex:1 }
+.gallup-h .anchor{ font-size:10px; color:var(--ink-3); font-family:var(--font-mono);
+  letter-spacing:.1em; font-weight:600 }
+.gallup-para{ font-family:var(--font-display); font-size:13.5px; line-height:1.85;
+  color:var(--ink-1); margin:0 0 14px; padding-left:12px;
+  position:relative; }
+.gallup-para .tag{ display:inline-block; padding:1px 7px; border-radius:var(--r-xs);
+  background:var(--tag-bg, var(--accent-soft)); color:var(--tag-fg, var(--accent-deep));
+  font-size:10px; font-weight:700; letter-spacing:.05em; margin-right:8px; vertical-align:2px;
+  font-family:var(--font-mono); text-transform:uppercase }
+.gallup-para[data-tag="identify"]   { --tag-bg:#e8eaff; --tag-fg:#3947d4 }
+.gallup-para[data-tag="behavior"]   { --tag-bg:#fef0e6; --tag-fg:#c8431c }
+.gallup-para[data-tag="emotion"]    { --tag-bg:#f5ecf2; --tag-fg:#8b4a82 }
+.gallup-para[data-tag="signal"]     { --tag-bg:#fff4d6; --tag-fg:#9a6a14 }
+.gallup-para[data-tag="resource"]   { --tag-bg:#eaf6ec; --tag-fg:#3d7a45 }
+.gallup-para b{ color:var(--ink-0); font-weight:700;
+  background:linear-gradient(180deg, transparent 60%, var(--t-tint, var(--accent-soft)) 60%);
+  padding:0 2px }
+.gallup-divider{ text-align:center; color:var(--ink-4); font-size:8px;
+  letter-spacing:1em; margin:8px 0; user-select:none }
+.gallup-divider::before{ content:"· · ·" }
+.success-reason{ background:var(--t-tint, var(--accent-soft));
+  border-left:3px solid var(--t-c, var(--accent));
+  border-radius:var(--r-sm); padding:12px 16px; margin:0;
+  font-family:var(--font-display); font-style:italic; font-size:13px;
+  line-height:1.7; color:var(--ink-1) }
+.action-list, .blind-list{ margin:0; padding:0; list-style:none }
+.action-list li, .blind-list li{ font-size:13px; line-height:1.7; color:var(--ink-1);
+  padding:10px 0 10px 28px; position:relative;
+  border-bottom:1px solid var(--surface-1) }
+.action-list li:last-child, .blind-list li:last-child{ border-bottom:none }
+.action-list li .lic{ position:absolute; left:4px; top:12px; width:16px; height:16px;
+  color:var(--t-c, var(--accent)); transition:transform .2s var(--ease-spring) }
+.blind-list li .lic{ color:var(--danger) }
+.action-list li:hover .lic{ transform:translateX(3px) }
+.action-list li b, .blind-list li b{ color:var(--ink-0); font-weight:700 }
+
+/* manual grid (天赋说明书) */
+.manual-sec{ margin-top:18px; padding-top:14px; border-top:1px dashed var(--surface-2) }
+.manual-sec summary{ cursor:pointer; font-family:var(--font-display); font-weight:700;
+  font-size:13px; color:var(--ink-2); display:flex; align-items:center; gap:8px;
+  list-style:none }
+.manual-sec summary::-webkit-details-marker{ display:none }
+.manual-sec summary .chev{ margin-left:auto; transition:transform .2s }
+.manual-sec[open] summary .chev{ transform:rotate(180deg) }
+.manual-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px }
+@media (max-width:600px){ .manual-grid{ grid-template-columns:1fr } }
+.m-section{ background:var(--surface-1); border:1px solid var(--surface-2);
+  border-radius:var(--r-sm); padding:12px }
+.m-section h4{ font-family:var(--font-display); font-weight:700; font-size:12px;
+  color:var(--ink-0); margin:0 0 8px; padding-bottom:6px;
+  border-bottom:1px dashed var(--surface-2);
+  display:flex; align-items:center; gap:6px }
+.m-section h4 .ic{ width:14px; height:14px; color:var(--t-c, var(--accent-deep)) }
+.m-section ul{ margin:0; padding:0; list-style:none }
+.m-section li{ font-size:11.5px; color:var(--ink-1); line-height:1.65; padding:2px 0 }
+
+/* td compact (top2/3) */
+.td-compact{ display:grid; grid-template-columns:72px 1fr auto; gap:14px;
+  align-items:center; background:#fff; border:1.5px solid var(--surface-2);
+  border-radius:var(--r-md); padding:14px 16px; box-shadow:var(--sh-sm); transition:transform .2s }
+.td-compact:hover{ transform:translateY(-2px); box-shadow:var(--sh-md) }
+.td-compact .tdc-ip-wrap{ width:64px; height:64px; position:relative; flex-shrink:0 }
+.td-compact .tdc-ip{ width:64px; height:64px; object-fit:contain;
+  border-radius:var(--r-md);
+  background:linear-gradient(180deg, #fdfaf3, #f3ecdd);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.04); }
+.td-compact .tdc-ip-wrap .tdc-seal-mini{ position:absolute; bottom:-3px; right:-3px;
+  width:22px; height:22px; background:var(--t-c, var(--accent));
+  color:#fff; border-radius:6px; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:12px;
+  border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.15); transform:rotate(-3deg) }
+.td-compact .tdc-seal{ width:54px; height:54px; background:var(--t-c, var(--accent));
+  color:#fff; border-radius:var(--r-md);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:26px;
+  box-shadow:0 4px 12px var(--t-glow, rgba(91,108,255,.25)); transform:rotate(-3deg) }
+.td-compact .tdc-info{ min-width:0 }
+.td-compact .tdc-eyebrow{ font-size:10px; color:var(--ink-3); letter-spacing:.15em; font-family:var(--font-mono); font-weight:600 }
+.td-compact .tdc-name{ font-family:var(--font-display); font-weight:800; font-size:15px;
+  color:var(--ink-0); margin-top:2px }
+.td-compact .tdc-state{ font-size:11.5px; color:var(--t-c, var(--ink-2)); margin-top:2px; font-style:italic; font-weight:600 }
+.td-compact .tdc-quote{ font-size:11px; color:var(--ink-3); margin-top:3px; line-height:1.4; font-style:italic }
+.td-compact .tdc-pct{ font-family:var(--font-mono); font-size:14px; font-weight:800;
+  color:var(--t-c, var(--ink-0)); text-align:right }
+.td-compact .tdc-pct small{ display:block; font-size:10px; color:var(--ink-3); font-weight:500; margin-top:2px }
+
+/* ─── scenario decision cards ─── */
+.scn-stack{ display:flex; flex-direction:column; gap:14px }
+.scn-card{ display:grid; grid-template-columns:120px 1fr; gap:0;
+  background:#fff; border:1.5px solid var(--surface-2); border-radius:var(--r-lg);
+  overflow:hidden; box-shadow:var(--sh-sm) }
+@media (max-width:640px){ .scn-card{ grid-template-columns:80px 1fr } }
+.scn-zone{ display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; padding:18px 12px; color:#fff; text-align:center;
+  background:var(--zone-grad, linear-gradient(135deg, var(--accent-deep), var(--accent))) }
+.scn-zone .em{ font-size:38px; line-height:1 }
+.scn-zone .nm{ font-family:var(--font-display); font-weight:800; font-size:13px; line-height:1.2 }
+.scn-zone .sub{ font-size:10.5px; opacity:.85; line-height:1.3; font-family:var(--font-mono); letter-spacing:.05em }
+.scn-card.zone-flow .scn-zone        { --zone-grad:linear-gradient(135deg, #22c55e, #16a34a) }
+.scn-card.zone-frustration .scn-zone { --zone-grad:linear-gradient(135deg, #ef4444, #dc2626) }
+.scn-card.zone-dormant .scn-zone     { --zone-grad:linear-gradient(135deg, #6b7280, #4b5563) }
+.scn-card.zone-discard .scn-zone     { --zone-grad:linear-gradient(135deg, #f59e0b, #d97706) }
+.scn-body{ padding:14px 18px; min-width:0 }
+.scn-title{ display:flex; align-items:baseline; gap:8px; margin-bottom:10px; flex-wrap:wrap }
+.scn-title .sname{ font-family:var(--font-display); font-weight:800; font-size:15.5px; color:var(--ink-0) }
+.scn-title .se{ font-size:18px }
+.scn-summary{ font-size:12.5px; color:var(--ink-2); line-height:1.6; margin:0 0 12px }
+.scn-actions{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px }
+.scn-action{ display:flex; gap:10px; align-items:flex-start; padding:8px 10px;
+  background:var(--surface-1); border-radius:var(--r-sm); position:relative; transition:background .2s }
+.scn-action:hover{ background:var(--surface-2) }
+.scn-action .when{ font-family:var(--font-mono); font-size:9.5px; color:var(--ink-3);
+  background:#fff; padding:3px 7px; border-radius:var(--r-xs); flex-shrink:0;
+  font-weight:700; letter-spacing:.05em; min-width:64px; text-align:center }
+.scn-action .what{ font-size:12px; color:var(--ink-1); line-height:1.5; flex:1 }
+.scn-action .what b{ color:var(--ink-0); font-weight:700 }
+.scn-related{ display:flex; gap:6px; flex-wrap:wrap; padding-top:8px;
+  border-top:1px dashed var(--surface-2); margin-top:8px }
+.scn-related .rl{ display:inline-flex; align-items:center; gap:5px;
+  padding:3px 9px 3px 3px; background:var(--surface-1); border-radius:var(--r-pill);
+  font-size:11px; color:var(--ink-1); transition:all .2s; cursor:pointer; user-select:none }
+.scn-related .rl:hover{ background:var(--t-c); color:#fff; transform:translateY(-1px) }
+.scn-related .rl:hover .seal{ background:#fff; color:var(--t-c) }
+.scn-related .rl .seal{ width:20px; height:20px; background:var(--t-c); color:#fff;
+  border-radius:var(--r-xs); display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-seal); font-weight:900; font-size:10px; flex-shrink:0; transition:all .2s }
+.scn-related .rl .vals{ font-family:var(--font-mono); font-size:10px; color:var(--ink-3); margin-left:2px }
+.scn-related .rl:hover .vals{ color:rgba(255,255,255,.75) }
+
+/* ─── Debug ─── */
+.debug-box{ background:#fffbeb; border:1px dashed var(--surface-3); border-radius:var(--r-md);
+  padding:12px 14px; margin-top:12px; font-size:11px; color:var(--ink-2);
+  font-family:var(--font-mono); line-height:1.6 }
+.debug-box summary{ cursor:pointer; color:var(--ink-1); font-weight:600;
+  font-family:var(--font-sans); font-size:12px; display:flex; align-items:center; gap:6px }
+.debug-box[open]{ background:#fff }
+.debug-box .row{ margin-top:8px }
+.debug-box .row b{ color:var(--ink-1); font-weight:700; display:inline-block; margin-right:8px }
+
+/* reduce motion */
+@media (prefers-reduced-motion: reduce){
+  *{ transition-duration:.01ms !important; animation-duration:.01ms !important }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0 5 5 0 0 1 1-3 2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 13c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 2c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 7.5C2 9.8 3.5 11.5 5 13l7 7Z"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-octagon" viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-trending" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><path d="M19 5a10 10 0 0 0-13 1"/><path d="M2.5 9.5A10 10 0 1 0 21 10"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="12" x2="18" y2="6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+</defs>
+</svg>
+
+<main class="stage" id="stage">
+  <div class="top">
+    <div class="step-badge"><span class="dot"></span><span id="stepNum">01</span> / 07</div>
+    <div class="brand">V5 · DIAGNOSTIC</div>
+  </div>
+  <div class="progress" id="progress">
+    <div class="seg curr"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+  </div>
+
+  <!-- view 0: cover -->
+  <section class="view active" data-view="0">
+    <div class="step-eyebrow"><svg class="ic"><use href="#i-spark"/></svg> 开始之前</div>
+    <h1 class="title">行动诊断表 <span style="color:var(--accent)">v5</span></h1>
+    <p class="subtitle">10 种天赋 · 8 种状态 · 你的当前快照</p>
+    <p class="lede">这不是性格测试,也不是给你贴标签——是把你「卡住的具体行动」当作样本,反推你身上 10 种行动力天赋的当前激活组合与所处状态。约 8 分钟。回答时不要想"正确答案",直接选最贴近此刻感觉的那个。</p>
+    <div class="actions" style="margin-top:20px">
+      <button class="btn btn-primary" data-go="1">开始诊断 <svg class="ic ic-lg"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </section>
+
+  <!-- view 1: goal + emotion -->
+  <section class="view" data-view="1">
+    <div class="step-eyebrow"><svg class="ic"><use href="#i-target"/></svg> 第 1 步 · 调出样本</div>
+    <h1 class="title" style="font-size:clamp(22px,3.4vw,28px)">先告诉我,你卡住的是哪件事?</h1>
+    <p class="lede">不需要写完整句子——选最贴近的,或者补一个你自己的。</p>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="icbox"><svg class="ic"><use href="#i-target"/></svg></div>
+        <div class="info">
+          <div class="meta-row"><span class="type-tag tt-fork"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg> 分叉树 · 单选</span></div>
+          <div class="q">你最近总拖延的目标是?</div>
+          <div class="sub">先选大类,再选具体目标 · 也可以自己写</div>
+        </div>
+      </div>
+      <div class="tree-stage" id="goalTree"></div>
+    </div>
+
+    <div class="card field-time">
+      <div class="card-head">
+        <div class="icbox" style="--accent-soft:#eaf6ec; color:#3d7a45;background:#eaf6ec"><svg class="ic"><use href="#i-clock"/></svg></div>
+        <div class="info">
+          <div class="meta-row"><span class="type-tag tt-scale"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/></svg> 滑动尺 · 单选</span></div>
+          <div class="q">已经拖了多久?</div>
+          <div class="sub">拖动手柄到对应时长区间</div>
+        </div>
+      </div>
+      <div class="time-slider" id="timeSlider">
+        <div class="ts-track"><div class="ts-fill"></div></div>
+        <div class="ts-marks" id="timeMarks"></div>
+        <div class="ts-thumb" id="timeThumb">1w</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="icbox" style="background:#fef0e6;color:#c8431c"><svg class="ic"><use href="#i-flame"/></svg></div>
+        <div class="info">
+          <div class="meta-row"><span class="type-tag tt-multi"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> 多选 · 最多 2 个</span><span class="count-pill zero" id="whyCount">0 / 2</span></div>
+          <div class="q">最想改变的原因?</div>
+          <div class="sub">动机常常有多个 · 选最戳你的 1-2 个</div>
+        </div>
+      </div>
+      <div class="reason-grid" id="whyGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="icbox" style="background:#f5ecf2;color:#8b4a82"><svg class="ic"><use href="#i-smile"/></svg></div>
+        <div class="info">
+          <div class="meta-row"><span class="type-tag tt-multi"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> 多选 · 越多越准</span><span class="count-pill zero" id="emoCount">0</span></div>
+          <div class="q">想到这件事,此刻的感觉?</div>
+          <div class="sub">横向「压抑 ↔ 释放」 · 纵向「高能 ↔ 低能」</div>
+        </div>
+      </div>
+      <div class="emo-stage">
+        <span class="emo-axis-x"><span>压抑</span><span>释放</span></span>
+        <span class="emo-axis-y"><span>高能</span><span>低能</span></span>
+        <div class="emo-grid" id="emoGrid"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost" data-go="0"><svg class="ic ic-lg"><use href="#i-arrow-left"/></svg> 返回</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" data-go="2">下一步 <svg class="ic ic-lg"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </section>
+
+  <!-- view 2: failure scenarios -->
+  <section class="view" data-view="2">
+    <div class="step-eyebrow"><svg class="ic"><use href="#i-zap"/></svg> 第 2 步 · 卡住的具体模式</div>
+    <h1 class="title" style="font-size:clamp(22px,3.4vw,28px)">下面哪些是你卡住的真实样子?<span class="count-pill zero" id="scCount" style="margin-left:8px; vertical-align:middle">0</span></h1>
+    <p class="lede">勾尽量勾——勾得越多,样本越准。6 类按"卡住的位置"分组。chip 悬停看完整说明。</p>
+    <div class="cat-stack" id="scnCats"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" data-go="1"><svg class="ic ic-lg"><use href="#i-arrow-left"/></svg> 返回</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" data-go="3">下一步 <svg class="ic ic-lg"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </section>
+
+  <!-- view 3: rates 8 dims -->
+  <section class="view" data-view="3">
+    <div class="step-eyebrow"><svg class="ic"><use href="#i-sliders"/></svg> 第 3 步 · 八维自陈</div>
+    <h1 class="title" style="font-size:clamp(22px,3.4vw,28px)">关于这件事,你给自己打几分?</h1>
+    <p class="lede">每条 1-5,凭直觉,不要思考"应该是几分"。拖动手柄。</p>
+    <div id="rateList" style="display:flex; flex-direction:column; gap:10px"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" data-go="2"><svg class="ic ic-lg"><use href="#i-arrow-left"/></svg> 返回</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="goView4" data-go="4" disabled>下一步 <svg class="ic ic-lg"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </section>
+
+  <!-- view 4: 12 scenes honeycomb -->
+  <section class="view" data-view="4">
+    <div class="step-eyebrow"><svg class="ic"><use href="#i-grid"/></svg> 第 4 步 · 你最常碰的 3 个场景</div>
+    <h1 class="title" style="font-size:clamp(22px,3.4vw,28px)">下面哪 3 种场景,你最常需要处理?<span class="count-pill zero" id="appScnCount" style="margin-left:8px; vertical-align:middle">0 / 3</span></h1>
+    <p class="lede">蜂窝排列 · 不是"擅长"是"经常需要做" · 鼠标移动时邻居会跟随 · 点击按 1/2/3 顺序选 3 个</p>
+    <div class="honey-stage">
+      <div class="honey-slots" id="honeySlots">
+        <div class="honey-slot" data-n="1"><span class="em">·</span><span class="nm">—</span></div>
+        <div class="honey-slot" data-n="2"><span class="em">·</span><span class="nm">—</span></div>
+        <div class="honey-slot" data-n="3"><span class="em">·</span><span class="nm">—</span></div>
+      </div>
+      <div class="honey-comb" id="honeyComb"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" data-go="3"><svg class="ic ic-lg"><use href="#i-arrow-left"/></svg> 返回</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="goView5" data-go="5" disabled>下一步 <svg class="ic ic-lg"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </section>
+
+  <!-- view 5: maturity 12 -->
+  <section class="view" data-view="5">
+    <div class="step-eyebrow"><svg class="ic"><use href="#i-trending"/></svg> 第 5 步 · 成熟度评估</div>
+    <h1 class="title" style="font-size:clamp(22px,3.4vw,28px)">下面这些行为,你能做到的程度?</h1>
+    <p class="lede">前 5 条是 5 个轴的双极题(拖向哪一端 = 偏向哪种风格,中点 = 平衡)。后 7 条是 1-5 通用题。</p>
+    <div id="maturityList" style="display:flex; flex-direction:column; gap:10px"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" data-go="4"><svg class="ic ic-lg"><use href="#i-arrow-left"/></svg> 返回</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="goResult" data-go="6" disabled>查看诊断结果 <svg class="ic ic-lg"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </section>
+
+  <!-- view 6: result -->
+  <section class="view" data-view="6">
+    <div class="res-head">
+      <div class="res-eyebrow"><svg class="ic"><use href="#i-radar"/></svg> 你的天赋采样报告</div>
+      <h1 class="res-title">行动力天赋采样</h1>
+      <div class="res-meta" id="resultDate"></div>
+    </div>
+
+    <div id="heroCard"></div>
+
+    <div class="res-section">
+      <div class="sec-head">
+        <span class="bar"></span>
+        <span class="ic-box"><svg class="ic"><use href="#i-grid"/></svg></span>
+        <span class="title">天赋分布矩阵</span>
+        <span class="sub">5 轴 × 2 极 · 饱和度 = 排名</span>
+      </div>
+      <div class="matrix-wrap" id="matrixWrap"></div>
+    </div>
+
+    <div class="res-section">
+      <div class="sec-head">
+        <span class="bar"></span>
+        <span class="ic-box"><svg class="ic"><use href="#i-radar"/></svg></span>
+        <span class="title">天赋四区定位</span>
+        <span class="sub">象限定位 · 看见 10 个天赋此刻的位置</span>
+      </div>
+      <div class="quad-wrap" id="quadWrap"></div>
+    </div>
+
+    <div class="res-section">
+      <div class="sec-head">
+        <span class="bar"></span>
+        <span class="ic-box"><svg class="ic"><use href="#i-sliders"/></svg></span>
+        <span class="title">天赋光谱</span>
+        <span class="sub">10 天赋强度排序</span>
+      </div>
+      <div class="spec-tabs">
+        <button class="spec-tab on" data-spec="list">印章列</button>
+        <button class="spec-tab" data-spec="radar">雷达图</button>
+      </div>
+      <div class="spec-list" id="specList"></div>
+      <div class="radar-wrap" id="radarWrap"></div>
+    </div>
+
+    <div class="res-section">
+      <div class="sec-head">
+        <span class="bar"></span>
+        <span class="ic-box"><svg class="ic"><use href="#i-star"/></svg></span>
+        <span class="title">核心天赋详解</span>
+        <span class="sub">主 · 辅 · 次</span>
+      </div>
+      <div class="td-stack" id="talentDetails"></div>
+    </div>
+
+    <div class="res-section">
+      <div class="sec-head">
+        <span class="bar"></span>
+        <span class="ic-box"><svg class="ic"><use href="#i-flag"/></svg></span>
+        <span class="title">你选的 3 个场景诊断</span>
+        <span class="sub">心流 · 挫败 · 雪藏 · 弃用</span>
+      </div>
+      <div class="scn-stack" id="scnDiagnoses"></div>
+    </div>
+
+    <div class="res-section">
+      <details class="debug-box">
+        <summary><svg class="ic"><use href="#i-eye"/></svg> 算法明细(可展开核对)</summary>
+        <div id="debugInfo"></div>
+      </details>
+    </div>
+
+    <div class="actions" style="padding:0">
+      <button class="btn btn-ghost" data-go="0" id="restart"><svg class="ic ic-lg"><use href="#i-refresh"/></svg> 重新诊断</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="copyResult"><svg class="ic ic-lg"><use href="#i-copy"/></svg> 复制完整报告</button>
+    </div>
+  </section>
+
+  <div class="footnote">行动诊断表 v5 · 内部研究工具 · 不构成诊断或建议</div>
+</main>
+
+<script>
+
+const TALENTS = [
+  { id:'shibei',  name:'拾贝人', axis:0, pole:+1, color:'#5a3a7c', tagline:'把别人忽略的珍珠一颗颗捡起来', img:'ip/shibei.png' },
+  { id:'xiaoyao', name:'逍遥子', axis:1, pole:+1, color:'#4a6fa5', tagline:'脚不沾地，心已抵远方',          img:'ip/xiaoyao.png' },
+  { id:'yunchou', name:'运筹师', axis:1, pole:-1, color:'#4a5d3e', tagline:'未动一子，已见全局',            img:'ip/yunchou.png' },
+  { id:'liaoyuan',name:'燎原者', axis:0, pole:-1, color:'#c8431c', tagline:'星火出手，原野皆燃',            img:'ip/liaoyuan.png' },
+  { id:'fangwai', name:'方外人', axis:2, pole:+1, color:'#6b8aa8', tagline:'不在表上，自有其时',            img:'ip/fangwai.png' },
+  { id:'puti',    name:'菩提子', axis:3, pole:-1, color:'#a87aa3', tagline:'听见心声，先于话语',            img:'ip/puti.png' },
+  { id:'kuxing',  name:'苦行僧', axis:2, pole:-1, color:'#6b4f3a', tagline:'看清山高，依然前行',            img:'ip/kuxing.png' },
+  { id:'wenlu',   name:'问路人', axis:4, pole:-1, color:'#5e7a6a', tagline:'不识全图，亦敢出发',            img:'ip/wenlu.png' },
+  { id:'qianshou',name:'千手仙', axis:3, pole:+1, color:'#b8851c', tagline:'十事并起，一念皆在',            img:'ip/qianshou.png' },
+  { id:'baixiao', name:'百晓生', axis:4, pole:+1, color:'#1f3a5f', tagline:'入万卷书，常坐如山',            img:'ip/baixiao.png' },
+];
+const TALENT_BY_ID = Object.fromEntries(TALENTS.map(t => [t.id, t]));
+
+/* ResizeObserver polyfill stub — 老旧浏览器 fallback (e.g. Safari < 13.1) */
+const __RO = (typeof ResizeObserver !== 'undefined') ? ResizeObserver : class {
+  constructor(cb){ this._cb = cb; this._els = []; window.addEventListener('resize', () => this._fire()); }
+  observe(el){ this._els.push(el); this._fire(); }
+  unobserve(el){ this._els = this._els.filter(x => x !== el); }
+  disconnect(){ this._els = []; }
+  _fire(){ this._els.forEach(el => this._cb([{ target: el, contentRect: el.getBoundingClientRect() }])); }
+};
+
+/* ═══════════════════ 10 天赋完整内容 (说明书 + 8 状态) ═══════════════════ */
+const TALENT_CONTENT = {
+  shibei: {
+    seal: '遗',
+    origin: '韩愈拾遗补缺 / 苏绣艺人 / 玉雕匠',
+    essence: '你天生对细节敏感，对质感执着。别人看一眼就过，你能看到第三层。这不是强迫症——这是文人精雕、绣娘传神、玉匠点睛的天赋。',
+    manual: {
+      factory: ['内核：高精度雷达 + 美感量尺', '默认模式：审视 · 推敲 · 打磨', '最佳产出：创作 / 设计 / 修订 / 把关', '不适用：纯速度赛、批量化、粗加工'],
+      charge: ['✓ 沉浸做一件有质感的事', '✓ 遇见精致的物', '✓ 懂行人的具体肯定', '✗ 切勿：被催赶工、流水线作业'],
+      warnings: ['接触「你太矫情」信号 → 立即耗能', '长时间无成果输出 → 自我怀疑爆发', '低质量信息环境 → 系统脱敏'],
+      components: ['✓ 5 倍放大镜', '✓ 美感雷达', '✓ 推敲开关', '✗ 缺失：「够好了」按钮'],
+    },
+    states: [
+      { suffix:'蒙尘',   quote:'我就是个普通做事的人。',                   desc:'天赋还未被自己看见。你以为只是「比较挑」，没意识到这是别人没有的雷达。' },
+      { suffix:'初见光', quote:'原来我比别人敏感很多。',                   desc:'第一次意识到自己看到的细节，别人看不到。开始重新评估「挑剔」的价值。' },
+      { suffix:'用力',   quote:'我什么都要精修，连小票都要排版。',         desc:'天赋开始展现但不会控制力度。处处用 100% 的精度，能量消耗极大。' },
+      { suffix:'满溢',   quote:'我已经改了 30 版，但还是不行。',           desc:'精修变成无法停止的循环。一个 PPT 改一周，一句文案推敲一夜。' },
+      { suffix:'被珠困', quote:'我什么也交付不了——所有东西都还不够好。', desc:'天赋反过来锁死了你。看到的瑕疵越来越多，能让自己满意的成品越来越少。' },
+      { suffix:'拣选',   quote:'我开始学会区分：哪些关键、哪些不必管。',   desc:'你定了「70 分交付」原则。把精雕用在 20% 关键处，其他允许够用。' },
+      { suffix:'自如',   quote:'该精修时精修，该交付时交付。',             desc:'天赋自然流动。能 1 小时做出「够好」，也能 30 小时打磨成精品。' },
+      { suffix:'传灯',   quote:'我开始教别人怎么平衡精雕和效率。',         desc:'你的天赋成熟后外溢。带学徒、做品控、当评审。新的循环开始。' },
+    ],
+  },
+
+  xiaoyao: {
+    seal: '逍',
+    origin: '庄周梦蝶 / 李白醉酒 / 道家逍遥',
+    essence: '你脑中世界比眼前世界生动。别人问"现在做什么"，你已经看到 5 年后。这不是不切实际——这是诗人、设计师、远见者的天赋。',
+    manual: {
+      factory: ['内核：远景雷达 + 想象引擎', '默认模式：构想 · 看远 · 联想', '最佳产出：愿景设计 / 长期规划 / 创意起源', '不适用：精修、执行、紧急任务'],
+      charge: ['✓ 看远方风景、星空、地图', '✓ 接触新概念、跨领域阅读', '✓ 有人愿意听你说想象', '✗ 切勿：被强制立刻落地、被现实派否定'],
+      warnings: ['接触「这都是空想」信号 → 立即缩水', '长时间无表达机会 → 内能积压', '高密度执行环境 → 想象力被压扁'],
+      components: ['✓ 远景望远镜', '✓ 想象引擎', '✓ 多重宇宙存档', '✗ 缺失：「立刻落地」按钮'],
+    },
+    states: [
+      { suffix:'入梦',   quote:'我就是爱想东想西。',                       desc:'天赋还未觉醒。你被身边人提醒「别总想这些」，开始怀疑这是缺点。' },
+      { suffix:'见星',   quote:'等等——我看到的，别人真的看不到？',       desc:'第一次意识到你脑中的画面是稀缺资源。' },
+      { suffix:'飞举',   quote:'我有 10 个新想法！都好棒！但...都还没动。', desc:'想象力大量喷涌，但还不会把它们落地为一个具体目标。' },
+      { suffix:'浮空',   quote:'我每天都在想新计划，桌上什么都没有。',     desc:'想象代替了行动。每个新想法盖过前一个，永远在「设计中」。' },
+      { suffix:'困云',   quote:'我有那么多想法，却一事无成——是不是没用？', desc:'天赋反过来打击你。想象与现实的差距让你瘫痪。' },
+      { suffix:'落地',   quote:'我学会从 10 个想法里只挑 1 个做完。',       desc:'开始做减法。不是少想，而是承诺做完一个就行。' },
+      { suffix:'御风',   quote:'我能用想象设计远景，也能拆出第一步。',     desc:'想象和行动开始衔接。远见成为你最大的资源。' },
+      { suffix:'传风',   quote:'我开始帮别人看到他们看不到的可能。',       desc:'你的远见成为他人的灯塔。咨询、创意指导、愿景顾问。' },
+    ],
+  },
+
+  yunchou: {
+    seal: '筹',
+    origin: '诸葛亮羽扇 / 张良运筹 / 围棋国手',
+    essence: '你天生能看到全局。别人只看到一步，你能看到三步后的连锁反应。这是统帅、设计师、战略顾问的天赋。',
+    manual: {
+      factory: ['内核：全局沙盘 + 因果链推理器', '默认模式：分析 · 布阵 · 推演', '最佳产出：项目规划 / 流程设计 / 风险预判', '不适用：情感事 / 即兴反应 / 需要爆发'],
+      charge: ['✓ 把混乱整理成清单或流程图', '✓ 看推理类作品（侦探、棋谱）', '✓ 思考「如果...会怎样」', '✗ 切勿：被要求立刻拍板'],
+      warnings: ['接触「想太多」批评 → 立即关机', '长期没机会推演 → 系统降级', '高情感冲突环境 → 推理力被覆盖'],
+      components: ['✓ 沙盘投影器', '✓ 风险扫描雷达', '✓ 因果链推演引擎', '✗ 缺失：「先做再说」按钮'],
+    },
+    states: [
+      { suffix:'待局',   quote:'我就是想事情多一点。',                     desc:'天赋还未被命名。你以为这只是「比较谨慎」。' },
+      { suffix:'落子',   quote:'我比别人能看见更多变量。',                 desc:'第一次意识到全局思考是别人没有的能力。' },
+      { suffix:'布阵',   quote:'我每件事都要先列清单 + 流程图。',         desc:'用力过猛，连买菜都要做需求分析。' },
+      { suffix:'棋满',   quote:'我的计划越做越复杂，但从未开始。',         desc:'规划本身成了拖延手段。每加一个变量，行动就晚一天。' },
+      { suffix:'困局',   quote:'每个方案都看见了风险——所以什么都不能做。', desc:'推演能力反过来锁死了你。看到的可能性越多，决策越难。' },
+      { suffix:'复盘',   quote:'我学会"先做最小版本再迭代"。',             desc:'用敏捷思维替代瀑布规划。允许「方案不完美」。' },
+      { suffix:'妙算',   quote:'我能 30 秒看清全局，也能 5 秒做决定。',     desc:'规划和执行合一。你成为「快决策的战略家」。' },
+      { suffix:'传谋',   quote:'我开始帮别人理清复杂局面。',               desc:'你的全局视角成为他人的指南针。咨询、教练、参谋。' },
+    ],
+  },
+
+  liaoyuan: {
+    seal: '燎',
+    origin: '霍去病闪电出征 / 战国先锋 / 火苗',
+    essence: '你启动一件事的速度是别人的 5 倍。从零到一是你的舞台。这不是「三分钟热度」——这是开拓者、急先锋、零到一专家的天赋。',
+    manual: {
+      factory: ['内核：高能引擎 + 启动按钮', '默认模式：爆发 · 冲刺 · 点火', '最佳产出：零到一 / 启动期 / 紧急任务', '不适用：长期项目 / 精细打磨 / 关系维护'],
+      charge: ['✓ 短时间内看到结果', '✓ 有人为你的成果欢呼', '✓ 给自己制造紧迫感', '✗ 切勿：长期无反馈、慢工细活'],
+      warnings: ['接触「你坚持不下去」评价 → 立即败给自己', '长时间无新刺激 → 引擎熄火', '多任务并行 → 注意力分散'],
+      components: ['✓ 高燃料引擎', '✓ 启动按钮（可重用）', '✓ 短期目标雷达', '✗ 缺失：「持续运行」模式'],
+    },
+    states: [
+      { suffix:'含火',   quote:'我就是三分钟热度。',                       desc:'你以为自己只是「坐不住」，没意识到爆发力是稀缺资源。' },
+      { suffix:'点火',   quote:'我启动比别人快。',                         desc:'第一次发现你的启动速度是优势。' },
+      { suffix:'出鞘',   quote:'一周开 10 件事，没一件做完。',             desc:'启动力大量释放，但没有完结机制。' },
+      { suffix:'焚野',   quote:'每天都在开新项目，每个都活不过 3 天。',     desc:'多个项目同时燃烧，每个都火光大但烧不到底。' },
+      { suffix:'自焚',   quote:'我对自己彻底失望。',                       desc:'反复中断让自尊崩塌。开始怀疑自己的所有可能。' },
+      { suffix:'蓄火',   quote:'我开始一次只点一团火，让它烧完。',         desc:'开始懂得「专注燃尽一团」才是真本事。' },
+      { suffix:'燎原',   quote:'该爆发时爆发，该退火时退火。',             desc:'启动和持续开始统一。火来了能燃，火退了能藏。' },
+      { suffix:'传火',   quote:'我帮别人冷启动他们的项目。',               desc:'你成为他人的「冷启动催化剂」。教练、顾问、合伙人。' },
+    ],
+  },
+
+  fangwai: {
+    seal: '方',
+    origin: '济公活佛 / 醉八仙 / 游方道人',
+    essence: '你不在表上，自有其时。灵感来了你高产到吓人，没灵感你也不强求。这是艺术家、即兴创作者、关系把握者的天赋。',
+    manual: {
+      factory: ['内核：直觉雷达 + 时机感', '默认模式：感受 · 跟随 · 随机', '最佳产出：创作 / 即兴 / 关系把握', '不适用：固定时间表 / 机械重复 / 严格汇报'],
+      charge: ['✓ 留出大块无所事事的时间', '✓ 跟陌生人聊天', '✓ 接触自然、艺术、孩子', '✗ 切勿：被打卡、被严格规划'],
+      warnings: ['接触「按时按点」要求 → 立即抗拒', '长期被要求规律 → 失去本真', '标准化环境 → 直觉关机'],
+      components: ['✓ 第六感天线', '✓ 时机识别器', '✓ 偶然连接发生器', '✗ 缺失：「按部就班」程序'],
+    },
+    states: [
+      { suffix:'静卧',   quote:'我就是不喜欢被约束。',                     desc:'天赋未醒。你被周围人说「不靠谱」，开始怀疑自己。' },
+      { suffix:'起兴',   quote:'我注意到我的直觉特别准。',                 desc:'第一次承认你的直觉是真的。' },
+      { suffix:'信步',   quote:'我什么都凭感觉，结果该做的事都没做。',     desc:'把直觉当作唯一标准，开始忽略所有「应该」。' },
+      { suffix:'散漫',   quote:'我做的全是「想做的」，没做「该做的」。',   desc:'自由变成借口。重要的事都被「等心情」推开。' },
+      { suffix:'漂泊',   quote:'我变成自己最不喜欢的样子——一事无成。',   desc:'长期没有任何承诺让你失去成就感。' },
+      { suffix:'归息',   quote:'我开始给自己留一些「必须的小固定」。',     desc:'开始接纳「自由」需要「最小骨架」支撑。' },
+      { suffix:'自适',   quote:'该松散时松散，该约束时约束。',             desc:'直觉和自律共存。你既敢飞也敢停。' },
+      { suffix:'传游',   quote:'我帮别人找到他们自己的节奏。',             desc:'你帮别人重新连接自己的节奏感。' },
+    ],
+  },
+
+  puti: {
+    seal: '慈',
+    origin: '观音慈母 / 心灯人 / 护法者',
+    essence: '你能听见别人没说的话。这种深度共情让你成为关系的守护者，但也容易把别人的情绪背回家。这是疗愈者、教育者、心理工作者的天赋。',
+    manual: {
+      factory: ['内核：高敏雷达 + 共情引擎', '默认模式：感受 · 照看 · 容纳', '最佳产出：关系 / 咨询 / 教育 / 照顾', '不适用：纯逻辑 / 冷血决策 / 密集人际'],
+      charge: ['✓ 独处沉淀', '✓ 跟少数深度连接的人聊天', '✓ 看到你照看的人/事在长大', '✗ 切勿：高强度社交、被要求"理性一点"'],
+      warnings: ['接触「你太敏感」信号 → 立即收缩', '持续被忽视情感 → 系统封闭', '高冲突环境 → 共情过载'],
+      components: ['✓ 共情雷达（半径 5 米）', '✓ 情绪温度计', '✓ 容纳容器', '✗ 缺失：「关闭感受」开关'],
+    },
+    states: [
+      { suffix:'凝心',   quote:'我就是想太多别人的事。',                   desc:'天赋未明。你以为只是「情绪化」。' },
+      { suffix:'通感',   quote:'我能感觉到别人感觉不到的。',               desc:'第一次承认你能听见别人没说的话。' },
+      { suffix:'涉心',   quote:'我把每个人的情绪都背回家。',               desc:'共情还没有边界，开始无差别接受所有情绪。' },
+      { suffix:'漫心',   quote:'我承担太多了，自己都快撑不住。',           desc:'你的能量被周围人持续消耗。' },
+      { suffix:'沉心',   quote:'我封闭了所有感受，连自己的也感觉不到了。', desc:'长期承担导致防御性关闭。能量低谷。' },
+      { suffix:'整心',   quote:'我学会"先照顾自己再照顾别人"。',           desc:'开始建立情感边界。学会说不。' },
+      { suffix:'通慧',   quote:'我能感受却不被淹没。',                     desc:'你能深度感受同时保持自我。慈悲与智慧合一。' },
+      { suffix:'传心',   quote:'我帮别人学习如何感受。',                   desc:'你成为情感的引路人。咨询、教育、深度对话。' },
+    ],
+  },
+
+  kuxing: {
+    seal: '行',
+    origin: '玄奘西行 / 愚公移山 / 行脚僧',
+    essence: '你能看清山有多高，依然出发。长程耐力是你的命脉。这是创业者、研究者、长期主义者的天赋。',
+    manual: {
+      factory: ['内核：长程引擎 + 山高雷达', '默认模式：坚守 · 忍耐 · 持续', '最佳产出：长期目标 / 稳定输出 / 习惯养成', '不适用：短期突击 / 敏捷迭代 / 轻松日常'],
+      charge: ['✓ 看见自己累积的痕迹（日记、记录）', '✓ 跟同路人对话', '✓ 看远方真的有到达的人', '✗ 切勿：跟急于求成的人共事'],
+      warnings: ['接触「干嘛这么辛苦」评论 → 立即怀疑', '看不到累积痕迹 → 引擎熄火', '短期诱惑环境 → 意志被消耗'],
+      components: ['✓ 长程燃料舱', '✓ 山高识别器', '✓ 痕迹追踪雷达', '✗ 缺失：「轻松点」开关'],
+    },
+    states: [
+      { suffix:'居山',   quote:'我就是比别人能熬一点。',                   desc:'天赋未识。你以为这只是「比较倔」。' },
+      { suffix:'上路',   quote:'我意识到耐力是我的优势。',                 desc:'第一次承认长程耐力是稀缺品质。' },
+      { suffix:'重负',   quote:'我什么都自己扛，连不该扛的也扛。',         desc:'耐力还没和判断结合，开始无差别承担。' },
+      { suffix:'苦极',   quote:'我太累了，但又不允许自己停下来。',         desc:'长期超负荷运行。' },
+      { suffix:'山压',   quote:'熬到最后，发现山没翻过去——我没用吗？',   desc:'力气全用完却没结果，开始崩溃。' },
+      { suffix:'量山',   quote:'我开始算"哪些山值得翻，哪些绕过去"。',     desc:'开始学会「选战场」。耐力配合智慧。' },
+      { suffix:'渡山',   quote:'该熬时熬，该退时退。',                     desc:'耐力成为有方向的力。你能翻山也能选不翻。' },
+      { suffix:'传路',   quote:'我成为后来人的路标。',                     desc:'你的脚印成为后来者的地图。' },
+    ],
+  },
+
+  wenlu: {
+    seal: '问',
+    origin: '徐霞客 / 张骞通西域 / 马可波罗',
+    essence: '别人要看见全图才敢走，你不识全图也敢出发。这是开拓者、探险家、跨界者的天赋。',
+    manual: {
+      factory: ['内核：未知雷达 + 探索引擎', '默认模式：探索 · 尝试 · 试错', '最佳产出：开拓新领域 / 跨界连接 / 零到一', '不适用：成熟流程 / 稳定守成 / 严格规则'],
+      charge: ['✓ 接触新领域的人和事', '✓ 第一次做某件事', '✓ 在陌生城市/环境里', '✗ 切勿：被要求只走老路'],
+      warnings: ['接触「先把这个做好再说」→ 立即憋住', '长期同样环境 → 系统麻木', '高确定性需求 → 创造力被压扁'],
+      components: ['✓ 未知探测器', '✓ 跨界连接引擎', '✓ 试错耐受性', '✗ 缺失：「按既有路线」程序'],
+    },
+    states: [
+      { suffix:'闭关',   quote:'我就是好奇心重一点。',                     desc:'天赋未醒。好奇心还没被命名为探索力。' },
+      { suffix:'望远',   quote:'我比别人敢往未知里走。',                   desc:'第一次确认你的「敢往前走」是优势。' },
+      { suffix:'探路',   quote:'我什么新东西都想试，都浅尝辄止。',         desc:'探索没有节制，开始处处尝鲜不深入。' },
+      { suffix:'迷路',   quote:'我同时探索 10 个方向，没一个深入。',       desc:'多方向同时探索导致没有任何积累。' },
+      { suffix:'迷雾',   quote:'我探了一年，发现还是不知道自己要去哪。',   desc:'长期无定位导致存在感丢失。' },
+      { suffix:'立标',   quote:'我学会"探索之前先定边界"。',               desc:'学会带着指南针探索。设置返回机制。' },
+      { suffix:'知路',   quote:'我能探索也能扎根。',                       desc:'探索和扎根开始平衡。能出去也能回来。' },
+      { suffix:'引途',   quote:'我帮别人画他们的探索地图。',               desc:'你的探索经验成为他人的捷径。' },
+    ],
+  },
+
+  qianshou: {
+    seal: '千',
+    origin: '千手观音 / 苏轼通才 / 战国纵横家',
+    essence: '你能同时处理别人觉得不可能并行的事。多线作战是你的天然战场。这是项目经理、跨界整合者、复合型人才的天赋。',
+    manual: {
+      factory: ['内核：并行处理器 + 多线协调器', '默认模式：同时启动 · 多线并行', '最佳产出：复杂项目协调 / 多角色 / 信息聚合', '不适用：单点极致 / 深度沉浸 / 慢工细活'],
+      charge: ['✓ 同时进行多个让你兴奋的事', '✓ 看到所有线在自己手里运转', '✓ 多元化的环境', '✗ 切勿：被要求"只做一件"、单一节奏'],
+      warnings: ['接触「专注一点」评论 → 立即怀疑', '单线环境 → 引擎降级', '没有协调对象 → 失去价值感'],
+      components: ['✓ 六臂协调器', '✓ 多线监控仪', '✓ 优先级即时切换器', '✗ 缺失：「单线深耕」程序'],
+    },
+    states: [
+      { suffix:'匿手',   quote:'我就是同时做事多一点。',                   desc:'天赋未现。你以为只是「精力旺盛」。' },
+      { suffix:'现手',   quote:'我注意到我能同时处理多事。',               desc:'第一次承认你的多线并行是稀缺能力。' },
+      { suffix:'张臂',   quote:'我同时开 8 件事。',                         desc:'多线开启但还没分清楚优先级。' },
+      { suffix:'乱舞',   quote:'8 件事都在动，每件做了 30% 就停。',         desc:'所有线都在动但没有节奏控制。' },
+      { suffix:'多伤',   quote:'什么都没做完，自尊崩塌。',                 desc:'长期无完结导致价值感崩溃。' },
+      { suffix:'收手',   quote:'我开始学习"砍掉一半才能完成一半"。',       desc:'开始学会"少即是多"。' },
+      { suffix:'多成',   quote:'我能 5 件事并行，每件都收得了尾。',         desc:'多线与完结同时发生。' },
+      { suffix:'传艺',   quote:'我帮别人学习多线不丢线。',                 desc:'你的多线协调成为他人的方法论。' },
+    ],
+  },
+
+  baixiao: {
+    seal: '知',
+    origin: '水浒百晓生 / 藏书家 / 饱学之士',
+    essence: '你能把不同领域的知识串成网。学习是你的本能，不学就饿。这是学者、研究者、跨域连接者的天赋。',
+    manual: {
+      factory: ['内核：知识雷达 + 整合引擎', '默认模式：吸收 · 归纳 · 连接', '最佳产出：知识管理 / 跨界连接 / 学习设计', '不适用：纯感性 / 即兴反应 / 需要爆发'],
+      charge: ['✓ 接触新知识体系', '✓ 把不同领域的知识连起来', '✓ 教别人或写知识笔记', '✗ 切勿：被要求"动手少想"、纯重复'],
+      warnings: ['接触「光说不练」评论 → 立即怀疑', '长期无知识输入 → 系统饥饿', '强烈反智环境 → 内化为防御'],
+      components: ['✓ 知识捕获器', '✓ 跨域连接引擎', '✓ 长期记忆库', '✗ 缺失：「立刻输出」开关'],
+    },
+    states: [
+      { suffix:'入帙',   quote:'我就是爱学习。',                           desc:'天赋未识。你以为这只是「比较爱看书」。' },
+      { suffix:'翻卷',   quote:'我比别人能吸收更多。',                     desc:'第一次承认你的吸收力是别人没有的。' },
+      { suffix:'求博',   quote:'我什么都学，结果都没用。',                 desc:'学习成为目的而非手段。' },
+      { suffix:'书淹',   quote:'我囤了 100 节课，听了 3 节。',             desc:'输入大量但没有输出，仓库爆炸。' },
+      { suffix:'书茧',   quote:'我已经被「应该学的」压垮，开始厌恶学习。', desc:'长期囤积无产出导致逆反。' },
+      { suffix:'提要',   quote:'我开始问"学完了能用在哪"。',               desc:'开始建立"学以致用"的过滤器。' },
+      { suffix:'通博',   quote:'我学得多，也用得多。',                     desc:'学习与应用同步发生。' },
+      { suffix:'开馆',   quote:'我帮别人系统化他们的知识。',               desc:'你的知识体系成为他人的捷径。' },
+    ],
+  },
+};
+
+/* ═══════════════════ Gallup 格式深度文案 (10 天赋 × 5 段解读 + 行动 + 盲点) ═══════════════════ */
+const GALLUP_CONTENT = {
+  shibei: {
+    howSucceed: '你能在别人看不到的地方看到第三层。对你来说，「差不多」和「恰到好处」之间隔着一千针的距离。',
+    uniqueParas: [
+      '很大程度上，你 **看见瑕疵的速度比看见整体更快**。一份初稿摆在面前，多数人会先评判「够不够好」，你会立刻锁定那个用错的标点、那块色彩没对齐的边、那句话节奏不对的地方。这不是吹毛求疵，是一种你天生的「美感雷达」——它在你还没意识到的时候就开始工作。',
+      '很有可能，你 **倾向于反复修改而非快速发布**。你会在一份作品上花费比同伴多 3-5 倍的时间去打磨细节。你享受这个过程——每一次微调都让你确认「这里我没将就」。但你也常常因此错过窗口期，看着别人那个「还差一点」的版本先你一步发出去。',
+      '受自身优势影响，你 **对「够好」这个标准有自己的私密刻度**。别人说「挺好的」，你心里清楚「还有 23 处可以再调」。这种内在标准是你的护城河，但也常常是你的牢笼。当外界没有人能精准给你反馈、给你的精修一个明确的截止线时，你会陷入一种「永远没完」的状态。',
+      '受自身天赋推动，你 **能在长时间专注中获得能量**。深度精修对你不是消耗，是恢复——但前提是你正在打磨的东西配得上你的力气。如果是粗糙的任务、需要赶工的活、流水线式的输出，你会感到一种被磨损的疲惫——不是身体累，是心里累。',
+      '出于天性，你 **会被精致的事物深深吸引**。一本好书的装帧、一首音乐里那个一秒的微妙停顿、一杯茶汤色泽的层次——别人轻易划过的东西，你会停下来。你的世界被精致填满，也被精致定义。',
+    ],
+    successReason: '你的精度雷达让你能在任何领域达到比同伴高一个量级的质量上限。当一件事被精雕过，那种「完成度」是别人模仿不出来的——这就是你最稀缺的资源。',
+    actions: [
+      '**设一个「70 分先发」规则**。给自己明确截止线：到了这个时间，无论你觉得它够不够好，发出去。你会发现 70 分的世界比你想象中的友好得多。',
+      '**把精度用在 20% 的关键处**。每件事开始前，先问自己「这件事的哪个 20% 决定它的成败？」——把你的精力倾斜在那里，其他 80% 允许自己「够用就好」。',
+      '**找一个能给你具体反馈的导师/同伴**。你需要的不是「你真棒」的笼统肯定，而是「这里第二段第三句你处理得真细」这种带颗粒度的认可。',
+      '**定期完成「垃圾版」练习**。每周强迫自己交一份不完美的作品出去——可以是公开发布、可以是发给朋友。锻炼你大脑接受「未完美交付」的肌肉。',
+      '**把你的精修能力变现**。批改、校对、品控、设计审查、编辑——这些场景天然适配你的天赋。哪怕只是副业，让你的精度被市场认可。',
+    ],
+    blindspots: [
+      '**你会用「还没完美」作为不交付的借口**。当你发现自己改到第 10 版还在改，要警惕——你是真的在提升质量，还是在用精修回避「被看见」的恐惧？',
+      '**你会把自己的精度标准强加于人**。别人交付的「够用版」在你眼里是「敷衍」，但他们的天赋本就不是精度。提醒自己：你的雷达不是别人的雷达。',
+    ],
+  },
+
+  xiaoyao: {
+    howSucceed: '你看到的世界，比眼前的世界生动十倍。这种远见是少数人的礼物——多数人活在「现在能做什么」里，你天生活在「未来可以变成什么」里。',
+    uniqueParas: [
+      '很大程度上，你 **天生会把任何具体的事情都想成更大的画面**。同事抱怨工作不顺，你脑子里立刻浮现「她应该转去做内容创作」；走过一家咖啡馆，你已经在想「如果开成一家植物主题书咖会怎样」。这种把当下抽离、想象远方的能力是你的本能。',
+      '很有可能，你 **比同伴更愿意为不存在的东西投入热情**。一个新计划、一个还没开始的项目、一个 5 年后的蓝图——这些东西能让你眼睛发亮，胜过实际握在手上的成就。你的兴奋点在「将要发生」，不在「已经做完」。',
+      '受自身优势影响，你 **会本能地把所有具体动作翻译成意义层面的故事**。「今天我去开会」在你嘴里会变成「今天我去参与一个改变行业的对话」。这不是吹嘘，是你大脑天生会用宏大叙事包裹具体动作——它让你充满动力，也让你的行动力被故事消耗。',
+      '受自身天赋推动，你 **能在跨领域之间建立直觉的连接**。读完一本物理书，你能想到它怎么改变设计；看了一场芭蕾，你能联想到企业管理。多数人觉得这些是不相关的领域，你天生能看见它们的隐藏脉络。',
+      '出于天性，你 **会被「还没人做过的事」深深吸引**。任何被踏平的路径对你都是无聊的。你需要那种「模糊的可能性」作为燃料——这就是为什么你启动新项目轻松，但维持已有项目困难。',
+    ],
+    successReason: '你的远见让你能在所有人都看不到的时候，先看到 5 年后的图景。这种「超前看见」是企业家、设计师、战略家最稀缺的能力——它让你成为方向的提供者，而不只是执行者。',
+    actions: [
+      '**每周留一个「远见日」**：周日下午 2 小时不做任何具体工作，专门读不同领域的书、看远方的风景、写未来的设想。这是你的充电仪式。',
+      '**找一个「落地伙伴」**：你提出方向，他/她帮你拆成执行步骤。一个人想得太远会孤独，找到能把你的远见翻译成行动的人，你的天赋才能落地。',
+      '**每个想法停留 7 天才决定要不要做**：新想法对你是兴奋剂，但 7 天后还让你兴奋的才是真方向。这是过滤「虚假远见」的时间检验。',
+      '**学一项「必须落地」的手艺**：写作、做菜、画画——任何能立刻产出的具体技能。这让你在远见之外，有一个稳定的落地通道。',
+      '**把你的远见变现**：愿景顾问、设计师、内容创业、产品经理——这些场景需要你的远见。别只把它放在私下的想象里。',
+    ],
+    blindspots: [
+      '**你会因为「远方更精彩」而轻视眼前**。当眼前的人或事承担不起你脑中的画面时，你会失望、抽离。提醒自己：远方是用眼前的脚步走到的，看轻眼前等于截断未来。',
+      '**你会用「还没想清楚」作为不行动的借口**。其实你的想象永远会再产生一个新维度——等「完全想清楚」等于永远不开始。要学会在 60% 想清楚时就出手。',
+    ],
+  },
+
+  yunchou: {
+    howSucceed: '你能在别人看一步的时候看见三步后的格局。这种全局思维是少数人的礼物——它让你在混乱中能立刻看见秩序、在风险中能立刻识别变量。',
+    uniqueParas: [
+      '很大程度上，你 **看任何事情都自动在脑中建一个「沙盘」**。听一个项目方案，你脑中已经在画出依赖关系、风险节点、关键路径。这不是刻意训练，是你大脑的默认运行方式——它一秒钟就能完成别人花一周才能列出的结构图。',
+      '很有可能，你 **比同伴更难接受「先做再说」的指令**。让你不打草稿先动手，你会感觉像在裸奔。你需要预先理解全貌——不是因为胆小，而是因为你大脑天生喜欢看到所有变量再做决定。',
+      '受自身优势影响，你 **会被「风险提前可见」的事物深深吸引**。围棋、桥牌、复杂项目管理、战略咨询——这些场景天然激活你。你享受那种「提前看见 3 步后的局面」的快感，比直接执行带来的快感更深。',
+      '受自身天赋推动，你 **不愿意把决策权随便交出去**。当看见同伴用直觉做决定、跳过推演、依赖运气时，你会本能想介入。这不是控制欲——是你大脑看到的风险太具体了，没法旁观。',
+      '出于天性，你 **会在做任何重要决定前自动列出 3-5 种备选方案**。买一台咖啡机要研究 10 个品牌，规划一次旅行要做 4 个备份计划。这种「多备选」是你的安全感来源——你需要看见所有可能性才能选定一种。',
+    ],
+    successReason: '你的全局思维让你能避开 80% 同伴会踩的坑。在战略层面、风险管理、长期规划场景里，你能创造别人创造不出的清晰感——这是任何团队最稀缺的能力。',
+    actions: [
+      '**找一个「决策时限」机制**：给自己规定「这个决策最多想 3 天」。否则你的推演会无限延伸，错过窗口期。',
+      '**教别人你看见的全局**：当你把脑中的沙盘画出来给团队看，你会发现自己也越来越能简化复杂。这是变现你天赋的最快路径。',
+      '**接受「60% 信息做决定」的练习**：每周强迫自己用不完整信息做 1 个决定，看结果。慢慢校准你的「必须想清楚」的真实边界。',
+      '**把你的规划能力变成可交付的产品**：项目计划书、复盘文档、战略地图——把脑中的沙盘变成别人能用的文档，是你天赋的最高变现。',
+      '**找一个「敏捷型」伙伴**：愿意快速试错的人。你们的组合能让方向不出错+行动不停滞。',
+    ],
+    blindspots: [
+      '**你会把「推演」当成「执行」**。脑中走完了 100 遍的项目，你会觉得已经做完了——但其实没有任何一步落地。警惕这种「完整规划」带来的虚假成就感。',
+      '**你会用过度推演让别人放弃跟你合作**。当你问出第 30 个「如果...怎么办」时，对方可能已经心累了。学会留 30% 模糊性给团队探索。',
+    ],
+  },
+
+  liaoyuan: {
+    howSucceed: '你启动一件事的速度是同伴的 5 倍。从零到一是你的舞台——这种点火能力是稀缺资源，让你成为开拓者、急先锋、激活器。',
+    uniqueParas: [
+      '很大程度上，你 **天生坐不住**。看见一个有趣的想法，你的本能反应不是「想想再说」，而是「现在就试一下」。这种立刻动起来的冲动是你的天赋——多数人在思考阶段就把热情燃尽了，你保留了启动那一刻最炽热的能量。',
+      '很有可能，你 **被「截止线」激活胜过被「长远规划」激活**。距离截止还有 3 个月时你毫无动力，剩 3 天时你的爆发力是同伴的 10 倍。这不是拖延——这是你大脑只对「现在燃起来」的状态有反应。',
+      '受自身优势影响，你 **会享受「零基础起步」的快感**。空白页、第一天、新工作的第一周——这些场景里你比任何人都活跃。但一旦进入「日常维护」，你的能量会快速衰退。',
+      '受自身天赋推动，你 **会在「看到立刻有反馈」的事情上爆发**。直播、销售、紧急救火、活动策划——任何能让你迅速看见结果的场景都是你的能量补给站。',
+      '出于天性，你 **更愿意承担「风险高但回报快」的事**，而不是「风险低但回报慢」的事。这不是冒险倾向——是你大脑对「长周期」天生没有耐心，对「立刻燃烧」天生有渴望。',
+    ],
+    successReason: '你的爆发力让你能在任何停滞的场景里点火。零到一阶段、危机救火、活动启动——这些时刻没有人比你更适合。你是团队的启动按钮。',
+    actions: [
+      '**接零到一的项目，不接 1 到 100 的项目**：你的天赋是启动不是维持。找到那些「新生项目」是你的能量场。维持工作交给别人。',
+      '**给每个项目设「短周期里程碑」**：把 3 个月项目拆成 3 周 × 4 个独立完成的里程碑。每完成一个庆祝一次——你的大脑需要这种间隔反馈。',
+      '**找一个「持续型」搭档**：你启动、对方维持。你点火、对方添柴。这种组合能让你的爆发不浪费在中断里。',
+      '**学会「假性截止线」**：给自己人为制造「必须 3 天内做完」的压力。你的大脑只对紧迫感燃烧——别等真截止线，自己造一个。',
+      '**把启动能力变现**：项目咨询、活动策划、新业务孵化、教练这些场景里你是稀缺资源。别让这种天赋只服务自己一个人的项目。',
+    ],
+    blindspots: [
+      '**你会用「重新开始」逃避「完成的痛苦」**。当一个项目进入中段乏味时，你会想「换个新项目更好玩」——这其实是逃避完成期带来的不爽。区分「真换」和「逃避」。',
+      '**你会让协作者跟不上你的节奏**。你启动新项目时的能量爆发会让团队疲惫。学会在你慢下来时通知大家「我这周暂停」，而不是让他们追着你的节奏跑。',
+    ],
+  },
+
+  fangwai: {
+    howSucceed: '你不在表上，自有其时。这种对节奏的本能感知让你成为艺术家、创作者、关系把握者——你能在固定流程里感受到别人感觉不到的微妙信号。',
+    uniqueParas: [
+      '很大程度上，你 **天生对「应该」两个字有过敏反应**。计划表、打卡制、固定流程——这些都会让你莫名抗拒。不是叛逆，是你大脑天生需要节奏由内而生，不是外加。',
+      '很有可能，你 **比同伴更能察觉到隐藏的信号**。一段对话里别人没说出口的情绪、一个房间里气氛的微妙变化、一个项目里大家没看到的不安——这些你都能感知到。这是直觉雷达，不是推理，是大脑天生的接收频道。',
+      '受自身优势影响，你 **会在「灵感来了」的时刻产出别人 3 天才能产出的东西**。但「灵感没来」时强求你做，你会消耗 10 倍能量得到 30% 质量。这不是不专业，是你的工作节奏天生非线性。',
+      '受自身天赋推动，你 **更愿意跟「懂得留白」的人合作**。多数人会用密集的计划填满时间表，你需要的是有人能跟你说「今天不用做任何事也没关系」。这种自由是你能量的源头。',
+      '出于天性，你 **会被偶然性深深吸引**。一段无意中的对话、一次随机的散步、一本陌生人推荐的书——这些「意外」对你来说不是干扰，是养分。线性规划的人生反而让你窒息。',
+    ],
+    successReason: '你的直觉感知能让你做出 SOP 流程做不出的东西。任何需要「对人/对场域敏感」的领域——心理咨询、艺术创作、文化品牌、关系管理——你的天赋都能成为护城河。',
+    actions: [
+      '**保护你的「无所事事时间」**：每周至少 4 个小时不做任何「应该做」的事。这是你直觉雷达充电的唯一方式，不是浪费。',
+      '**建立「最小骨架」而不是「完整计划」**：每天最多 2 件「必须做」的小事，其他时间留给感觉走。这种最小约束比无约束更能让你产出。',
+      '**找一个能让你不解释的工作环境**：远离需要你日报、周报、汇报「你今天做了什么」的环境。你的产出节奏不会被这种考核理解。',
+      '**把直觉变成可信赖的资产**：开始记录「我直觉觉得 X，结果验证为 Y」的日记。慢慢你和别人都会发现你的直觉命中率很高。',
+      '**把你的天赋用在「需要灵气」的事**：写作、设计、咨询、教练——这些场景吃你的直觉。别在标准化工作里消耗这种稀缺资源。',
+    ],
+    blindspots: [
+      '**你会用「灵感没来」逃避所有不喜欢的工作**。区分「真的需要灵感」和「我只是不想做」。前者要等，后者要硬上。',
+      '**你的非线性会让协作者焦虑**。当你说「我感觉不对，先停一下」时，他们会害怕。学会给出「我什么时候会回来」的具体时间，让他们有安全感。',
+    ],
+  },
+
+  puti: {
+    howSucceed: '你能听见别人没说的话。这种深度共情让你成为疗愈者、教育者、关系守护者——它让你在所有人都困在表面话语时，能触摸到真实情感。',
+    uniqueParas: [
+      '很大程度上，你 **比同伴更早察觉他人的情绪变化**。一个朋友进门时眼神不对，你立刻知道她今天不好；一个同事说「没事」时声音的颤抖，你立刻感觉到他在硬撑。这种感知精度是少数人的礼物——别人看到行为，你看到行为下的情绪。',
+      '很有可能，你 **会把别人的情绪带回家**。下班路上脑中还在回放今天某个同事的眼泪、夜里入睡前会想起朋友讲的烦恼。这是你的天赋——也是你的负担——你的边界天生比同伴更模糊。',
+      '受自身优势影响，你 **能在他人最痛苦的时刻提供别人提供不了的安慰**。多数人会想「我该说什么帮她」——你只是「在那里」。这种「在」本身就是疗愈，它比任何道理都治愈。',
+      '受自身天赋推动，你 **会被「看上去若无其事但内心翻江倒海的人」自动吸引**。这种「看见」是双向的——你会被那些藏起来的人选中，被信任，被倾诉。你的天赋让你成为他人的安全港。',
+      '出于天性，你 **更愿意为「看不见但深刻的事情」投入能量**。一段安静的对话、一次深夜的倾听、一份不被人感谢的照看——这些场景里你能感受到比「成果」更深的满足。',
+    ],
+    successReason: '你的共情让你能在所有需要「人的细腻」的场景里发挥不可替代的作用。心理咨询、教育、护理、艺术、深度访谈——这些领域不是有技能就能做好，需要你这种天生的接收能力。',
+    actions: [
+      '**建立「情绪边界」练习**：每天结束后做 5 分钟「放下」仪式——明确告诉自己「今天接收到的情绪，留在今天」。这是你长期生存的必修课。',
+      '**优先选少而深的关系**：5 个能深入的关系，比 50 个浅交往让你更有活力。你的天赋不适合密集社交，适合精准照看。',
+      '**学会接受「我也需要被照看」**：你太擅长照看别人了，会忘记自己也需要。找 1-2 个能照看你的人，他们的存在是你天赋持续运转的电源。',
+      '**把你的共情变成可交付的服务**：咨询、教练、深度访谈、内容创作（情感类）——这些场景把你的天赋变成稀缺产品。别让它只在朋友圈里消耗。',
+      '**远离需要「冷血决策」的工作**：金融、纯销售、KPI 高压、流量驱动——这些环境会让你的共情雷达过载。找你能呼吸的领域。',
+    ],
+    blindspots: [
+      '**你会替别人扛起他们的人生**。同情和帮助之间有一条线——感受到他们的难是同情，替他们做决定是越界。提醒自己：你的角色是陪伴，不是承担。',
+      '**你会忽略自己的真实需求**。当你总在感知别人时，你自己的「我想要什么」会越来越模糊。每周问自己一次「我到底想要什么」——不是问别人需要你做什么。',
+    ],
+  },
+
+  kuxing: {
+    howSucceed: '你能看清山有多高，依然出发。这种长程耐力是少数人的资源——多数人在看见困难时就退却，你在看清困难后仍前行。',
+    uniqueParas: [
+      '很大程度上，你 **比同伴更能忍耐「看不到回报」的阶段**。一件事要做 3 年才出结果，多数人 3 个月就放弃了——你能熬下去。这不是麻木，是你大脑天生对「长周期」有不同的容忍曲线。',
+      '很有可能，你 **会被「硬骨头」深深吸引**。简单的事情让你不满足，复杂、漫长、有难度的目标才能激活你。你需要那种「值得熬」的项目作为人生燃料。',
+      '受自身优势影响，你 **会本能地不相信「快速成功」**。看到别人 3 个月暴富你不会羡慕，反而会怀疑。这种怀疑不是嫉妒——是你大脑天生知道「真正有价值的事需要时间」。',
+      '受自身天赋推动，你 **能在中段乏味期保持节奏**。开始的兴奋多数人都有，结尾的冲刺多数人也能做，但中段那 60% 时间——多数人都会断。你能不断。',
+      '出于天性，你 **更愿意一件事做到底，而不是同时做 10 件**。多线作战让你疲惫，单线深入让你充电。这种「专注一事」的偏好是你的天赋，不是局限。',
+    ],
+    successReason: '你的耐力让你能完成多数人完成不了的长期项目。研究、创作、研发、咨询——这些「看不见短期回报但有长期价值」的领域是你的舞台。',
+    actions: [
+      '**记录「已经走过的路」**：每月写一份「过去 30 天我累积了什么」。你的能量来自看见痕迹——别让过去的努力消失在记忆里。',
+      '**找「同路人」而非「指点者」**：和你一起走的人比指点你的人更重要。每周和 1 个同领域同节奏的人聊一次——这是你的能量补给。',
+      '**设置「远方可见」提醒**：每周末花 30 分钟想象「3 年后我做完这件事，世界对我有什么不一样」。这是抗中段乏味的解药。',
+      '**学会「选战场」**：你的耐力是宝贵资源，不能浪费在不值得的事上。每年只选 1-2 件值得熬的大事——其他事允许放弃。',
+      '**把你的长期主义变现**：研究员、创作者、咨询师、教练——这些领域天然适配你。别在快节奏行业里勉强自己。',
+    ],
+    blindspots: [
+      '**你会把「还没完成」等同于「失败」**。一件事熬了 5 年没结果不代表失败，可能是方向错。要分清「坚持」和「固执」。',
+      '**你会无差别地承担**。耐力 ≠ 什么都要熬。提醒自己：能力的边界是「我能熬什么」，智慧的边界是「我该熬什么」。',
+    ],
+  },
+
+  wenlu: {
+    howSucceed: '你能在迷雾中走，不识全图也敢出发。这种对未知的耐受是少数人的天赋——多数人需要看见地图才肯走，你能在没有地图的地方走出地图。',
+    uniqueParas: [
+      '很大程度上，你 **天生对「已经被解决的问题」没兴趣**。读过的书、走过的路、试过的方案——这些对你都失去了引力。你的大脑只对「还没人答过的问题」激活。',
+      '很有可能，你 **比同伴更愿意尝试「完全陌生的事」**。一项你完全不会的运动、一个你不懂的领域、一座没去过的城市——这些场景里你的能量是同伴的 3 倍。你需要新鲜作为燃料。',
+      '受自身优势影响，你 **会享受「不知道下一步是什么」的状态**。多数人对此焦虑，你对此兴奋。这种「模糊容忍度」是你的核心资产——它让你能进入别人不敢进的领域。',
+      '受自身天赋推动，你 **会本能地拒绝循规蹈矩**。「按这个步骤来」让你窒息，「看着办」让你呼吸。这不是不靠谱，是你大脑天生需要自由空间才能产出。',
+      '出于天性，你 **会被「边界」深深吸引**。学科边界、文化边界、行业边界——你想看看那条边的另一头是什么。多数人把边界当障碍，你把它当邀请。',
+    ],
+    successReason: '你的探索力让你能在所有人都看不见的地方开辟新路径。新兴行业、跨界创新、文化探索、研究——这些领域需要你这种「未知耐受」作为核心能力。',
+    actions: [
+      '**每年探一个「零经验领域」**：报一个完全没接触过的课、读一个陌生领域的书、和一个完全不同行业的人聊。这是你的天赋训练场。',
+      '**学会「边走边画地图」**：你不需要完整规划再开始，但每走一段记一下「我学到了什么」。这种笔记是把模糊变可见的过程。',
+      '**找「扎根型」伙伴**：你出去探，他/她守后方。你回来后他/她帮你把发现变成可重复的体系。这是探索者最缺的搭档。',
+      '**把你的探索变成可分享的内容**：写、讲、教——把别人没去过的地方分享给他们。这是你天赋的最高变现路径。',
+      '**设「回家时间」**：每次探索后给自己 2-4 周扎根期，把发现消化掉。否则你会一直在前进，但什么都没沉淀。',
+    ],
+    blindspots: [
+      '**你会因为「已经知道」而失去兴趣**。重复让你窒息——但很多有价值的事需要重复才能积累。学会区分「我已经探完了」和「我只是看腻了」。',
+      '**你会让追随者迷路**。你跳跃的探索路径对别人难以跟随。如果有人在跟你，需要时不时停下来等等他们，给他们一份你刚画好的地图。',
+    ],
+  },
+
+  qianshou: {
+    howSucceed: '你能同时处理别人觉得不可能并行的事。多线作战是你的天然战场——这种并行能力让你成为复杂场景的协调者、整合者、超级连接器。',
+    uniqueParas: [
+      '很大程度上，你 **被「多任务」激活胜过被「单任务」激活**。让你只做一件事，你会觉得能量过剩、坐不住；让你同时开 8 件事，你反而进入心流。这不是注意力分散，是你大脑天生的并行架构。',
+      '很有可能，你 **能比同伴更快建立跨领域的连接**。读了一本书的同时听了一段播客，你能立刻看到它们的隐藏关联。多数人需要先消化 A 再消化 B，你能同时消化并产生第 C 个想法。',
+      '受自身优势影响，你 **会被复杂场景深深吸引**。一个有 10 个利益相关方的项目让你兴奋，一个简单线性的任务让你无聊。你的天赋需要复杂度作为燃料。',
+      '受自身天赋推动，你 **能在「看似不相关」的事物之间发现协同**。其他人会说「这两件事互相干扰」，你会说「它们其实彼此帮助」。这种整合视角让你能创造出别人创造不出的方案。',
+      '出于天性，你 **难以接受「一个人做一件事」的安排**。当你的角色被局限到一条线，你会感觉天赋被压抑——就像让一个有 8 只手的人只用 1 只手吃饭。',
+    ],
+    successReason: '你的并行能力让你能在多变、复杂、跨界的场景里发挥不可替代的价值。项目管理、跨界整合、产品经理、组织协调——这些场景没有你这种「多线不丢线」的能力会瘫痪。',
+    actions: [
+      '**设置「主线规则」**：每天/每周明确 1 条主线项目，其他线可以并行但永不能盖过它。这是防止你「什么都开但什么都没完成」的关键。',
+      '**建立「线索仪表盘」**：用一个工具（Notion / 看板）让你同时进行的所有线都可见。你的天赋是并行，但需要外部工具来减轻记忆负担。',
+      '**找「单线深入」的搭档**：你横向铺开，他/她纵向钻深。你们的组合既有广度也有深度。',
+      '**接复杂项目，避免单一任务**：你的天赋在复杂场景里发挥到极致，在单一任务里反而消耗能量。选项目要选「线索多」的。',
+      '**把你的整合力变现**：项目经理、品牌策划、跨界顾问、复合型创业——这些领域天然适配你的并行优势。别在单一岗位里浪费。',
+    ],
+    blindspots: [
+      '**你会用「开新线」逃避「完成现有线」**。当现有线进入收尾乏味期，你会本能想「再开一个更刺激的」——这其实是逃避收官。区分「真有必要开新线」和「我只是不想完成」。',
+      '**你的协作者会被你的节奏带乱**。当你 8 件事并行时，跟你合作的人可能只能跟上 1 件。学会**为他们减速**——告诉他们「这周只看这条线」。',
+    ],
+  },
+
+  baixiao: {
+    howSucceed: '你能把不同领域的知识串成网。学习是你的本能，你不学就饿——这种博览天赋让你成为知识管理者、跨域连接者、学习设计师。',
+    uniqueParas: [
+      '很大程度上，你 **会本能地把任何新信息归入大脑的「知识地图」**。一个新概念出现，你不会就事论事，而是立刻问「它和我已经知道的什么有关」。这种关联性思考是你的天赋——也是为什么你看起来「博学」。',
+      '很有可能，你 **比同伴更愿意为「学到的新东西」付出时间**。一本好书让你忘记吃饭、一个有趣的播客让你重复听 3 遍、一个跨界领域让你愿意从零开始学。这种学习本身的乐趣是你的能量补给。',
+      '受自身优势影响，你 **会被复杂、跨学科、需要长期积累的领域深深吸引**。简单的常识让你乏味，需要深度理解才能掌握的体系让你激活。你的大脑天生追求知识密度。',
+      '受自身天赋推动，你 **能在对话中迅速调用各领域的知识**。讨论一个话题时你能引用心理学、历史、经济学的观点。多数人在一个领域深，你在多领域广——这是你独特的知识形态。',
+      '出于天性，你 **更愿意「先理解再行动」**。在没读够书、没听够课、没看够别人怎么做之前，你不敢动。这不是懒，是你大脑需要知识储备到一定饱和度才能转化为行动。',
+    ],
+    successReason: '你的博览让你能在所有需要「跨域整合」的场景里发挥独特价值。教育、咨询、知识管理、研究、内容创作——这些领域天然需要你这种「博而能用」的能力。',
+    actions: [
+      '**建立「输出闸门」**：规定自己每读完 3 本书必须输出 1 篇文章/笔记/分享。不输出，知识只是仓库；输出后，它才变成你的资产。',
+      '**接受「够用就好」的学习**：你天生想知道一切，但大部分领域学到 60% 已经够你用了。允许自己在某些领域停在 60%，把精力放在 1-2 个深耕的领域。',
+      '**教是最快的学**：每月找一个机会教别人你最近学的东西。教过的内容你会忘 70% 的细节但记住 90% 的结构——这就是你需要的。',
+      '**找「行动派」伙伴**：你思考，他/她行动。你提供方向和理论支撑，他/她负责落地试验。你们的组合避免你陷入「只学不做」。',
+      '**把你的博学变成可交付的产品**：知识体系设计、课程开发、咨询顾问、跨界写作——这些场景把你的天赋变成稀缺资源。别让它只服务你自己的好奇心。',
+    ],
+    blindspots: [
+      '**你会用「还要再学一下」逃避行动**。多数时候你已经知道够多了——是你大脑用「再学」作为不开始的借口。识破它。',
+      '**你会让对方觉得「你比他懂得多但他不需要这么多」**。当对话里你引用了 5 个理论框架时，对方可能只想要一个简单建议。学会调整粒度——多数人需要的不是博学，是聚焦。',
+    ],
+  },
+};
+
+const AXIS_NAMES = ['精度轴', '视野轴', '节律轴', '焦点轴', '知行轴'];
+
+/* 6 维 → 10 天赋 signal weights · 每个 weight 乘以 (rating - 3) */
+const DIM_PROFILES = {
+  shibei:  { M:0,    A:-0.3, P:0,    F:0,    E:-0.2, C:0.4  },
+  xiaoyao: { M:0.4,  A:0,    P:0,    F:0,    E:0,    C:-0.4 },
+  yunchou: { M:0,    A:0.3,  P:0.4,  F:0,    E:0,    C:0.3  },
+  liaoyuan:{ M:0.3,  A:0,    P:0,    F:-0.4, E:0.1,  C:0    },
+  fangwai: { M:0.1,  A:0,    P:-0.5, F:0,    E:0,    C:-0.1 },
+  puti:    { M:0,    A:0,    P:0,    F:0,    E:-0.5, C:0    },
+  kuxing:  { M:0,    A:-0.4, P:0.1,  F:-0.2, E:0,    C:0    },
+  wenlu:   { M:0.3,  A:0,    P:-0.1, F:0,    E:0,    C:-0.3 },
+  qianshou:{ M:0.2,  A:0,    P:0,    F:0,    E:0,    C:-0.3 },
+  baixiao: { M:0.3,  A:0.1,  P:0.1,  F:-0.3, E:0,    C:0.1  },
+};
+
+/* 30 失败场景 + 每个场景对 10 天赋的 affinity */
+const SCENARIO_CATS = [
+  { cat:"启动困难", items:[
+    { t:"我总是不知道从哪里开始", aff:{ wenlu:0.5, xiaoyao:0.3 } },
+    { t:"我一坐下就找借口去做别的事（刷手机、吃零食）", aff:{ liaoyuan:0.4, fangwai:0.3 } },
+    { t:"我必须等\"心情对了/状态来了\"才能开始", aff:{ fangwai:0.6 } },
+    { t:"想到要做就感到压力或胸闷", aff:{ puti:0.5, shibei:0.3 } },
+    { t:"我用\"先做准备\"（整理、计划、研究）来回避真正动手", aff:{ yunchou:0.5, shibei:0.3 } },
+    { t:"我必须等到「完整的一大块时间」才肯开始", aff:{ shibei:0.3, yunchou:0.3 } },
+    { t:"我必须先处理掉所有别的小事才能做这件", aff:{ yunchou:0.4, qianshou:0.3 } },
+  ]},
+  { cat:"执行中断", items:[
+    { t:"我一开始很兴奋，几天后就中断了", aff:{ liaoyuan:0.6 } },
+    { t:"我做一半总觉得不够好，删掉重来", aff:{ shibei:0.6 } },
+    { t:"我经常被消息/通知/社交媒体打断", aff:{ fangwai:0.4, qianshou:0.4 } },
+    { t:"我做了一次就觉得\"今天够了，明天再做\"", aff:{ liaoyuan:0.5 } },
+    { t:"我同时开了好几件事，但没一件做完", aff:{ qianshou:0.6, liaoyuan:0.2 } },
+    { t:"一遇到不会的地方就停下来查资料，结果就没回来", aff:{ baixiao:0.5, shibei:0.2 } },
+    { t:"做的时候总在想「是不是该做别的更重要的事」", aff:{ qianshou:0.4, xiaoyao:0.2 } },
+  ]},
+  { cat:"完美主义", items:[
+    { t:"我担心做了也做不好，干脆不做", aff:{ shibei:0.6 } },
+    { t:"我看到别人做得比我好就放弃", aff:{ shibei:0.4, puti:0.3 } },
+    { t:"我觉得\"要做就要做到 100 分，不然不如不做\"", aff:{ shibei:0.7 } },
+    { t:"我反复修改细节，迟迟不能\"完成\"", aff:{ shibei:0.7 } },
+    { t:"我必须把这件事「想清楚」才能动手", aff:{ shibei:0.3, yunchou:0.4 } },
+  ]},
+  { cat:"提示/记忆", items:[
+    { t:"我经常忘记做", aff:{ fangwai:0.6 } },
+    { t:"我把它放进 to-do list 但从不打开", aff:{ fangwai:0.4, baixiao:0.4 } },
+    { t:"我的计划写得很详细，但很少执行", aff:{ yunchou:0.4, baixiao:0.4 } },
+    { t:"我以为今天会做，但每次都是「明天再说」", aff:{ fangwai:0.4, liaoyuan:0.2 } },
+  ]},
+  { cat:"情绪/认知", items:[
+    { t:"我觉得任务太大，一想到就逃避", aff:{ kuxing:0.4, wenlu:0.4 } },
+    { t:"我失败后会强烈自责", aff:{ puti:0.5, shibei:0.4 } },
+    { t:"我觉得\"现在做也来不及了，干脆放弃\"", aff:{ kuxing:0.5 } },
+    { t:"我做这件事时感到无聊或痛苦", aff:{ puti:0.4, liaoyuan:0.3 } },
+    { t:"我做完没有什么反馈，感觉没意义", aff:{ liaoyuan:0.5 } },
+    { t:"我不确定这件事的价值，怀疑做了有没有用", aff:{ xiaoyao:0.4, baixiao:0.3 } },
+    { t:"我必须有 deadline 或有人催才能动起来", aff:{ liaoyuan:0.5, puti:0.2 } },
+  ]},
+];
+const SCENARIOS = SCENARIO_CATS.flatMap(c => c.items);
+
+/* 14 情绪 + affinity (按"焦虑 → 自责 → 抗拒 → 拉扯 → 累 → 麻木 → 无聊 → 好奇 → 平静"的能量曲线排列) */
+const EMOTIONS = [
+  { t:"紧张 / 焦虑",       emoji:"😰",    aff:{ puti:0.3, shibei:0.2 } },
+  { t:"害怕做不好",         emoji:"😨",    aff:{ shibei:0.5, puti:0.2 } },
+  { t:"羞耻 / 不好意思",    emoji:"😳",    aff:{ puti:0.4, shibei:0.3 } },
+  { t:"内疚 / 自责",        emoji:"😔",    aff:{ puti:0.4, shibei:0.2 } },
+  { t:"厌烦 / 抗拒",        emoji:"😤",    aff:{ liaoyuan:0.2, puti:0.3 } },
+  { t:"委屈 / 不甘",        emoji:"😕",    aff:{ puti:0.3, liaoyuan:0.2 } },
+  { t:"挣扎 / 拉扯",        emoji:"😣",    aff:{ shibei:0.3, puti:0.3 } },
+  { t:"疲惫 / 累",          emoji:"😪",    aff:{ kuxing:0.3, liaoyuan:0.2 } },
+  { t:"麻木 / 没感觉",      emoji:"😶",    aff:{ puti:0.2, kuxing:0.2 } },
+  { t:"空虚 / 没意义",      emoji:"😶‍🌫️",  aff:{ liaoyuan:0.4, baixiao:0.2 } },
+  { t:"觉得无聊",           emoji:"😐",    aff:{ liaoyuan:0.3 } },
+  { t:"兴奋但动不起来",     emoji:"😵‍💫",  aff:{ xiaoyao:0.3, wenlu:0.2 } },
+  { t:"好奇 / 想试",        emoji:"🤔",    aff:{ wenlu:0.4, xiaoyao:0.3 } },
+  { t:"期待 / 平静",        emoji:"🙂",    aff:{} },
+];
+
+/* 6 维评分问题 · 每个问题带具体锚点示例 */
+const RATES = [
+  { k:"M", q:"我打心里想做这件事，不只是「应该做」",        sub:"动机 · 如果没人催/没回报，你还会做吗？" },
+  { k:"A", q:"这件事对我不算难，我知道怎么入手",             sub:"难度 · 想到具体动作，是「挺简单」还是「好麻烦」？" },
+  { k:"P", q:"我知道具体什么时候、在哪里会做",               sub:"提示 · 不是「有空就做」，是「明晚 8 点在书桌」" },
+  { k:"F", q:"我做完能立刻看到/感到结果",                    sub:"反馈 · 有数字变化吗？有人夸吗？还是 30 天后才知道？" },
+  { k:"E", q:"想到这件事，我更多是期待，不是压力或抗拒",     sub:"情绪 · 胸口紧绷？还是有「想动一下」的兴奋？" },
+  { k:"C", q:"我心里有「做完」的具体画面",                   sub:"清晰度 · 能想象做完后桌上/屏幕上出现什么吗？" },
+];
+
+/* 12 应用场景 + 每个场景对 10 天赋的适配度 (0-5) */
+/* 顺序: [shibei, xiaoyao, yunchou, liaoyuan, fangwai, puti, kuxing, wenlu, qianshou, baixiao] */
+const APP_SCENARIOS = [
+  { id:1,  name:"写文章 / 做内容输出",      emoji:"📝", fit:[5,4,2,2,3,2,3,2,1,3] },
+  { id:2,  name:"做 PPT / 汇报材料",        emoji:"📊", fit:[4,2,5,2,1,1,2,1,3,2] },
+  { id:3,  name:"学一个新技能（语言/工具）", emoji:"🎓", fit:[3,3,2,2,3,1,4,4,2,5] },
+  { id:4,  name:"开始一个独立项目",          emoji:"🚀", fit:[3,5,4,4,2,1,3,3,2,2] },
+  { id:5,  name:"完成一个长期目标",          emoji:"🎯", fit:[4,2,3,2,1,1,5,2,2,2] },
+  { id:6,  name:"多任务并行处理",            emoji:"🎪", fit:[2,2,4,3,2,1,2,2,5,2] },
+  { id:7,  name:"创造性任务（设计/写作）",   emoji:"🎨", fit:[4,5,2,3,4,2,2,3,2,3] },
+  { id:8,  name:"执行别人定的方案",          emoji:"📋", fit:[3,1,4,3,2,2,4,2,3,2] },
+  { id:9,  name:"关系维护 / 深度沟通",       emoji:"💞", fit:[2,3,2,2,3,5,2,2,2,2] },
+  { id:10, name:"探索全新领域",              emoji:"🧭", fit:[2,4,2,3,4,2,2,5,3,3] },
+  { id:11, name:"养成新习惯（健身/早起）",   emoji:"🌱", fit:[3,1,3,3,1,1,5,2,2,2] },
+  { id:12, name:"整理 / 清理 / 收纳",        emoji:"🗂️", fit:[4,1,5,2,1,2,3,1,3,2] },
+];
+
+/* 8 成熟度问题 (5 个轴特异 + 3 个通用) */
+const MATURITY_QS = [
+  { id:0, axis:0, q:"我能 70 分先发，回头再精修",          sub:"精度轴 · 拾贝 / 燎原" },
+  { id:1, axis:1, q:"我能把一个远见，三天内拆成具体可做的小步", sub:"视野轴 · 逍遥 / 运筹" },
+  { id:2, axis:2, q:"灵感来了我能跟，没灵感我也能做",        sub:"节律轴 · 方外 / 苦行" },
+  { id:3, axis:3, q:"多事并行时我不会丢失主线",              sub:"焦点轴 · 千手 / 菩提" },
+  { id:4, axis:4, q:"学完一个东西能立刻试一次",              sub:"知行轴 · 百晓 / 问路" },
+  { id:5, axis:'g', q:"我对自己擅长什么有清晰认识",         sub:"通用 · 自知" },
+  { id:6, axis:'g', q:"压力下我还能保持本来的样子做事",     sub:"通用 · 抗压" },
+  { id:7, axis:'g', q:"失败后我能复盘并继续前进",            sub:"通用 · 复原" },
+];
+
+/* 8 状态描述 */
+const STATES = [
+  { n:'沉睡', desc:'天赋尚未被看见', color:'var(--s-asleep)' },
+  { n:'觉醒', desc:'初识自己的天赋', color:'var(--s-awake)' },
+  { n:'试炼', desc:'开始用但还笨拙', color:'var(--s-trial)' },
+  { n:'失控', desc:'用得过头偶尔误事', color:'var(--s-overflow)' },
+  { n:'反噬', desc:'天赋反过来卡住自己', color:'var(--s-backfire)' },
+  { n:'重整', desc:'学会驾驭', color:'var(--s-reorder)' },
+  { n:'化形', desc:'天赋自然流动', color:'var(--s-embody)' },
+  { n:'回流', desc:'教他人开启新循环', color:'var(--s-return)' },
+];
+
+
+/* (旧 6 维算法 computeAlgorithm 已废弃,被 computeAlgorithmV5 取代——保留下方 determineState 仍在用) */
+function __unused_computeAlgorithm_v4(){
+  const raw = {};
+  TALENTS.forEach(t => { raw[t.id] = 0; });
+
+  // 1a. 6-dim 贡献
+  TALENTS.forEach(t => {
+    const profile = DIM_PROFILES[t.id];
+    for(const dim in profile){
+      raw[t.id] += profile[dim] * (state.rates[dim] - 3);
+    }
+  });
+
+  // 1b. 失败场景贡献
+  state.scenarios.forEach(idx => {
+    const aff = SCENARIOS[idx].aff;
+    for(const tid in aff){ raw[tid] += aff[tid]; }
+  });
+
+  // 1c. 情绪贡献
+  state.emotions.forEach(idx => {
+    const aff = EMOTIONS[idx].aff;
+    for(const tid in aff){ raw[tid] += aff[tid]; }
+  });
+
+  // ── 2. 归一化到 0-100%
+  // 先平移使最小值为 0.5
+  const minVal = Math.min(...Object.values(raw));
+  const shifted = {};
+  TALENTS.forEach(t => { shifted[t.id] = raw[t.id] - minVal + 0.5; });
+  const total = Object.values(shifted).reduce((a,b) => a+b, 0);
+  const strength = {};
+  TALENTS.forEach(t => { strength[t.id] = (shifted[t.id] / total) * 100; });
+
+  // ── 3. 计算每个天赋的 maturity (0-100)
+  const generalAvg = (state.maturity[5] + state.maturity[6] + state.maturity[7]) / 3;
+  const maturity = {};
+  TALENTS.forEach(t => {
+    const axisQ = state.maturity[t.axis]; // 1-5
+    const score = axisQ * 0.6 + generalAvg * 0.4; // 1-5
+    maturity[t.id] = score * 20; // 0-100
+  });
+
+  // ── 4. 计算每个天赋的 struggle signal (0-1)
+  const struggle = {};
+  TALENTS.forEach(t => {
+    let s = 0;
+    state.scenarios.forEach(idx => {
+      const aff = SCENARIOS[idx].aff;
+      if(aff[t.id]) s += aff[t.id];
+    });
+    state.emotions.forEach(idx => {
+      const aff = EMOTIONS[idx].aff;
+      if(aff[t.id]) s += aff[t.id] * 0.5;
+    });
+    struggle[t.id] = Math.min(1, s / 2.5);
+  });
+
+  // ── 5. 决定每个天赋的当前状态
+  const states = {};
+  TALENTS.forEach(t => {
+    const s = strength[t.id];
+    const m = maturity[t.id];
+    const g = struggle[t.id];
+    states[t.id] = determineState(s, m, g);
+  });
+
+  // ── 6. 计算每个选定场景的诊断
+  const scnDiag = [];
+  Array.from(state.appScenarios).forEach(scnId => {
+    const scn = APP_SCENARIOS.find(s => s.id === scnId);
+    const talentScores = TALENTS.map((t, i) => {
+      const fit = scn.fit[i];      // 0-5 (scenario 需要这个天赋的程度)
+      const str = strength[t.id];  // 0-100 (用户拥有此天赋的程度)
+      const mat = maturity[t.id];  // 0-100 (用户驾驭此天赋的程度)
+      return {
+        talent: t,
+        fit, str, mat,
+        // performance = 适配度 * 强度 * 成熟度（归一化）
+        performance: (fit / 5) * (str / 100) * (mat / 100),
+        rawFit: fit,
+      };
+    });
+    // 找到对此场景适配度最高的 3 个天赋
+    const topFit = [...talentScores].sort((a,b) => b.fit - a.fit).slice(0, 3);
+    // 在 top fit 中，用户的表现度
+    const userMatchedScore = topFit.reduce((sum, ts) => sum + ts.performance, 0) / 3;
+
+    // 区分 4 区
+    const avgFit = topFit.reduce((s,t) => s + t.fit, 0) / 3;
+    const avgUserStr = topFit.reduce((s,t) => s + t.str, 0) / 3;
+    const avgUserMat = topFit.reduce((s,t) => s + t.mat, 0) / 3;
+    let zone, zoneLabel, zoneClass, reco;
+    if(avgUserStr >= 15 && avgUserMat >= 55){
+      zone='flow'; zoneLabel='🌊 心流区'; zoneClass='zone-flow';
+      reco='你的强项和这件事高度匹配，能驾驭得动。这是你应该多接的事。';
+    } else if(avgUserStr >= 15 && avgUserMat < 55){
+      zone='frustration'; zoneLabel='⚠ 挫败区'; zoneClass='zone-frustration';
+      reco='你有这件事需要的天赋，但还没练到能稳定输出。这是你该花力气提升成熟度的地方。';
+    } else if(avgUserStr < 15 && avgUserMat >= 55){
+      zone='dormant'; zoneLabel='💤 雪藏区'; zoneClass='zone-dormant';
+      reco='你能用，但这不是你的强项。能不做就转出去，做了也别消耗自己。';
+    } else {
+      zone='discard'; zoneLabel='✕ 弃用区'; zoneClass='zone-discard';
+      reco='这件事不该让你做。能找人合作就找人合作，或重新设计任务。';
+    }
+    scnDiag.push({ scn, topFit, userMatchedScore, zone, zoneLabel, zoneClass, reco, avgFit, avgUserStr, avgUserMat });
+  });
+
+  return { raw, strength, maturity, struggle, states, scnDiag };
+}
+
+function determineState(strength, maturity, struggle){
+  // strength: 0-100 (10 talents 均值 = 10)
+  // maturity: 0-100
+  // struggle: 0-1
+  if(strength < 6) return 0;  // 沉睡
+  if(strength < 10){
+    if(maturity < 40) return 1;  // 觉醒
+    return 2;  // 试炼
+  }
+  if(strength < 15){
+    if(struggle > 0.5) return 3;  // 失控
+    if(maturity < 50) return 2;   // 试炼
+    return 5;  // 重整
+  }
+  // strength >= 15 (显著强项)
+  if(struggle > 0.55) return 4;  // 反噬
+  if(maturity < 45) return 3;    // 失控
+  if(maturity < 65) return 5;    // 重整
+  if(maturity < 82) return 6;    // 化形
+  return 7;  // 回流
+}
+
+/* ═══════════════════ V5 · UI 配置数据 ═══════════════════ */
+
+/* 目标分叉树 · 6 大类 × 3-5 子类 */
+const GOAL_TREE = [
+  { em:'✍️', t:'创作', subs:['写公众号 / 输出长文','写小说 / 长文学创作','拍视频 / 做内容','做设计 / 视觉作品'] },
+  { em:'📚', t:'学习', subs:['学英语 / 备考语言','学新工具(编程/AI/设计)','看完一本书 / 读完一门课','准备考试 / 论文'] },
+  { em:'💪', t:'健身', subs:['健身减脂 / 规律锻炼','早起 / 调整作息','戒糖戒咖啡 / 饮食','跑步 / 瑜伽 / 球类'] },
+  { em:'🚀', t:'项目', subs:['启动副业 / 独立项目','换工作 / 申请新机会','完成毕业论文 / 课题','启动一段创业'] },
+  { em:'💞', t:'关系', subs:['改善一段重要关系','深度沟通 / 表达感受','断绝消耗性关系','建立新连接'] },
+  { em:'🌿', t:'生活', subs:['整理 / 收纳家','理财 / 记账','练某种技艺','简化生活方式'] },
+];
+
+const TIME_BUCKETS = [
+  { v:'1w',  full:'1 周内',  sub:'刚开始拖',   bar:10 },
+  { v:'1m',  full:'1 个月',  sub:'反复中断',   bar:30 },
+  { v:'3m',  full:'3 个月',  sub:'拖了一阵',   bar:55 },
+  { v:'6m+', full:'半年以上', sub:'反复回避',   bar:78 },
+  { v:'1y+', full:'1 年以上', sub:'根深蒂固',   bar:96 },
+];
+
+const WHY_OPTIONS = [
+  { em:'📈', t:'建立长期影响力 / 持续输出' },
+  { em:'🏁', t:'证明自己能完成一件大事' },
+  { em:'⚠️', t:'怕被环境淘汰 / 落后' },
+  { em:'⚡', t:'想要更多自由(经济/时间)' },
+  { em:'🫶', t:'想要内心安定 / 不再愧疚' },
+  { em:'👁️', t:'想被某个人看见 / 认可' },
+  { em:'✨', t:'想做出真正有价值的事' },
+  { em:'🏔️', t:'想知道"我到底能不能"' },
+  { em:'🧠', t:'想成为更专业 / 更深的人' },
+  { em:'📦', t:'想结束这件事 / 不再压着' },
+];
+
+/* 情绪 7×3 网格 valence × arousal */
+const EMOTION_GRID = [
+  /* row 0 · 高能 */
+  { idx:0,  row:0, col:0 }, { idx:1,  row:0, col:1 }, { idx:4,  row:0, col:2 },
+  { idx:11, row:0, col:4 }, { idx:12, row:0, col:5 }, { idx:13, row:0, col:6 },
+  /* row 1 · 中能 */
+  { idx:6,  row:1, col:0 }, { idx:5,  row:1, col:1 }, { idx:10, row:1, col:2 },
+  { idx:2,  row:1, col:4 }, { idx:3,  row:1, col:5 },
+  /* row 2 · 低能 */
+  { idx:7,  row:2, col:0 }, { idx:8,  row:2, col:1 }, { idx:9,  row:2, col:2 },
+];
+
+/* 6 类失败场景(新增第 6 类身体/精力)+ 颜色 + icon */
+const CAT_META = [
+  { name:'启动困难',  sub:'开始之前就卡住',     color:'#e5512a', tint:'#fff2eb', ic:'i-zap' },
+  { name:'执行中断',  sub:'做着做着断了',       color:'#d39d2c', tint:'#fff8e3', ic:'i-pause' },
+  { name:'完美主义',  sub:'够不够好的拉扯',     color:'#7c4dbe', tint:'#f0e8f7', ic:'i-octagon' },
+  { name:'提示 / 记忆', sub:'忘了 / 没启动',      color:'#5b8db5', tint:'#e7eff7', ic:'i-bell' },
+  { name:'情绪 / 认知', sub:'心里堵住了',         color:'#c089b5', tint:'#f6ecf3', ic:'i-brain' },
+  { name:'身体 / 精力', sub:'身体不答应',         color:'#65875a', tint:'#ecf2e8', ic:'i-battery' },
+];
+
+/* 扩展失败场景列表 - 新增 5 题"身体/精力"类。同时给每个场景一个 chip emoji + 短关键词版本 */
+const SCN_CATS_V5 = [
+  { cat:'启动困难', items:[
+    { em:'🤔', kw:'不知从何开始', t:'我总是不知道从哪里开始', aff:{ wenlu:0.5, xiaoyao:0.3 } },
+    { em:'📱', kw:'找借口逃避',   t:'我一坐下就找借口去做别的事(刷手机、吃零食)', aff:{ liaoyuan:0.4, fangwai:0.3 } },
+    { em:'🌤️', kw:'等心情对',     t:'我必须等"心情对了/状态来了"才能开始', aff:{ fangwai:0.6 } },
+    { em:'😮‍💨', kw:'压力胸闷',     t:'想到要做就感到压力或胸闷', aff:{ puti:0.5, shibei:0.3 } },
+    { em:'📋', kw:'伪准备回避',   t:'我用"先做准备"(整理、计划、研究)回避真正动手', aff:{ yunchou:0.5, shibei:0.3 } },
+    { em:'⏰', kw:'要大块时间',   t:'我必须等到「完整的一大块时间」才肯开始', aff:{ shibei:0.3, yunchou:0.3 } },
+    { em:'✅', kw:'先处理小事',   t:'我必须先处理掉所有别的小事才能做这件', aff:{ yunchou:0.4, qianshou:0.3 } },
+  ]},
+  { cat:'执行中断', items:[
+    { em:'🎢', kw:'热度退却',     t:'我一开始很兴奋,几天后就中断了', aff:{ liaoyuan:0.6 } },
+    { em:'🗑️', kw:'不够好删重做', t:'我做一半总觉得不够好,删掉重来', aff:{ shibei:0.6 } },
+    { em:'🔔', kw:'被通知打断',   t:'我经常被消息/通知/社交媒体打断', aff:{ fangwai:0.4, qianshou:0.4 } },
+    { em:'🛑', kw:'做一次就够了', t:'我做了一次就觉得"今天够了,明天再做"', aff:{ liaoyuan:0.5 } },
+    { em:'🤹', kw:'多事并开',     t:'我同时开了好几件事,但没一件做完', aff:{ qianshou:0.6, liaoyuan:0.2 } },
+    { em:'📖', kw:'查资料分心',   t:'一遇到不会的地方就停下来查资料,结果就没回来', aff:{ baixiao:0.5, shibei:0.2 } },
+    { em:'🔀', kw:'是不是该做别的',t:'做的时候总在想"是不是该做别的更重要的事"', aff:{ qianshou:0.4, xiaoyao:0.2 } },
+  ]},
+  { cat:'完美主义', items:[
+    { em:'🚫', kw:'怕做不好',     t:'我担心做了也做不好,干脆不做', aff:{ shibei:0.6 } },
+    { em:'👀', kw:'看别人放弃',   t:'我看到别人做得比我好就放弃', aff:{ shibei:0.4, puti:0.3 } },
+    { em:'💯', kw:'非100不可',    t:'我觉得"要做就要做到 100 分,不然不如不做"', aff:{ shibei:0.7 } },
+    { em:'🔁', kw:'反复细节',     t:'我反复修改细节,迟迟不能"完成"', aff:{ shibei:0.7 } },
+    { em:'🧩', kw:'必须想清楚',   t:'我必须把这件事「想清楚」才能动手', aff:{ shibei:0.3, yunchou:0.4 } },
+  ]},
+  { cat:'提示 / 记忆', items:[
+    { em:'🤷', kw:'忘了',         t:'我经常忘记做', aff:{ fangwai:0.6 } },
+    { em:'📝', kw:'todo不打开',   t:'我把它放进 to-do list 但从不打开', aff:{ fangwai:0.4, baixiao:0.4 } },
+    { em:'📐', kw:'计划详细不执行',t:'我的计划写得很详细,但很少执行', aff:{ yunchou:0.4, baixiao:0.4 } },
+    { em:'➡️', kw:'明天再说',     t:'我以为今天会做,但每次都是「明天再说」', aff:{ fangwai:0.4, liaoyuan:0.2 } },
+  ]},
+  { cat:'情绪 / 认知', items:[
+    { em:'🏔️', kw:'任务太大',     t:'我觉得任务太大,一想到就逃避', aff:{ kuxing:0.4, wenlu:0.4 } },
+    { em:'💔', kw:'失败强烈自责', t:'我失败后会强烈自责', aff:{ puti:0.5, shibei:0.4 } },
+    { em:'⌛', kw:'来不及放弃',   t:'我觉得"现在做也来不及了,干脆放弃"', aff:{ kuxing:0.5 } },
+    { em:'😵', kw:'无聊或痛苦',   t:'我做这件事时感到无聊或痛苦', aff:{ puti:0.4, liaoyuan:0.3 } },
+    { em:'🪞', kw:'没反馈没意义', t:'我做完没有什么反馈,感觉没意义', aff:{ liaoyuan:0.5 } },
+    { em:'❓', kw:'怀疑有没有用', t:'我不确定这件事的价值,怀疑做了有没有用', aff:{ xiaoyao:0.4, baixiao:0.3 } },
+    { em:'⏳', kw:'要 deadline',  t:'我必须有 deadline 或有人催才能动起来', aff:{ liaoyuan:0.5, puti:0.2 } },
+  ]},
+  { cat:'身体 / 精力', items:[
+    { em:'😴', kw:'睡不够',       t:'我经常睡眠不足,白天没力气做想做的事', aff:{ kuxing:0.4, fangwai:0.3 } },
+    { em:'🥱', kw:'身体疲累',     t:'身体长期疲惫,只想瘫着不想动', aff:{ kuxing:0.5, puti:0.2 } },
+    { em:'🍰', kw:'血糖波动',     t:'血糖/饥饿/口渴让我没法专注', aff:{ puti:0.3, fangwai:0.3 } },
+    { em:'🌡️', kw:'天气精神差',   t:'天气/季节/经期让我状态明显下降', aff:{ fangwai:0.4, puti:0.3 } },
+    { em:'🧘', kw:'身体不放松',   t:'肩颈/腰背紧绷,坐下身体先抗议', aff:{ kuxing:0.3, shibei:0.2 } },
+  ]},
+];
+
+/* 8 维评分(原 6 + S 支持系统 + R 复原力) */
+const RATES_V5 = [
+  { k:'M', q:'我打心里想做这件事,不只是「应该做」',         sub:'动机 · 如果没人催/没回报,你还会做吗?', ic:'i-flame', col:'#5b6cff' },
+  { k:'A', q:'这件事对我不算难,我知道怎么入手',              sub:'难度 · 想到具体动作,是「挺简单」还是「好麻烦」?', ic:'i-mountain', col:'#65875a' },
+  { k:'P', q:'我知道具体什么时候、在哪里会做',                sub:'提示 · 不是「有空就做」,是「明晚 8 点在书桌」', ic:'i-clock', col:'#5b8db5' },
+  { k:'F', q:'我做完能立刻看到 / 感到结果',                   sub:'反馈 · 有数字变化吗?有人夸吗?还是 30 天后才知道?', ic:'i-target', col:'#d39d2c' },
+  { k:'E', q:'想到这件事,我更多是期待,不是压力或抗拒',      sub:'情绪 · 胸口紧绷?还是有「想动一下」的兴奋?', ic:'i-heart', col:'#e5512a' },
+  { k:'C', q:'我心里有「做完」的具体画面',                    sub:'清晰度 · 能想象做完后桌上 / 屏幕上出现什么吗?', ic:'i-eye', col:'#7c4dbe' },
+  { k:'S', q:'做这件事我有人陪 / 有同路人 / 有社群',          sub:'支持系统 · 你不是一个人在做这件事吗?', ic:'i-heart', col:'#c089b5' },
+  { k:'R', q:'失败 / 中断一次后,我能很快重新开始',           sub:'复原力 · 跌倒了爬起来花多久?', ic:'i-refresh', col:'#6f9486' },
+];
+
+/* DIM_PROFILES v5 · 8 dim weights (原 6 维保留 + S/R 新加) */
+const DIM_PROFILES_V5 = {
+  shibei:  { M:0,    A:-0.3, P:0,    F:0,    E:-0.2, C:0.4,  S:-0.1, R:-0.2 },
+  xiaoyao: { M:0.4,  A:0,    P:0,    F:0,    E:0,    C:-0.4, S:0,    R:0.1  },
+  yunchou: { M:0,    A:0.3,  P:0.4,  F:0,    E:0,    C:0.3,  S:0,    R:0.1  },
+  liaoyuan:{ M:0.3,  A:0,    P:0,    F:-0.4, E:0.1,  C:0,    S:-0.2, R:-0.3 },
+  fangwai: { M:0.1,  A:0,    P:-0.5, F:0,    E:0,    C:-0.1, S:0.1,  R:0.1  },
+  puti:    { M:0,    A:0,    P:0,    F:0,    E:-0.5, C:0,    S:0.4,  R:0    },
+  kuxing:  { M:0,    A:-0.4, P:0.1,  F:-0.2, E:0,    C:0,    S:-0.2, R:0.4  },
+  wenlu:   { M:0.3,  A:0,    P:-0.1, F:0,    E:0,    C:-0.3, S:0,    R:0.2  },
+  qianshou:{ M:0.2,  A:0,    P:0,    F:0,    E:0,    C:-0.3, S:0.2,  R:0    },
+  baixiao: { M:0.3,  A:0.1,  P:0.1,  F:-0.3, E:0,    C:0.1,  S:0,    R:0.1  },
+};
+
+/* 12 应用场景 + emoji + fit (保留 v4 数据) */
+const APP_SCN_V5 = [
+  { id:1,  emoji:'📝', name:'写文章 / 内容输出',  fit:[5,4,2,2,3,2,3,2,1,3] },
+  { id:2,  emoji:'📊', name:'做 PPT / 汇报',      fit:[4,2,5,2,1,1,2,1,3,2] },
+  { id:3,  emoji:'🎓', name:'学新技能',          fit:[3,3,2,2,3,1,4,4,2,5] },
+  { id:4,  emoji:'🚀', name:'独立项目',          fit:[3,5,4,4,2,1,3,3,2,2] },
+  { id:5,  emoji:'🎯', name:'长期目标',          fit:[4,2,3,2,1,1,5,2,2,2] },
+  { id:6,  emoji:'🎪', name:'多任务并行',        fit:[2,2,4,3,2,1,2,2,5,2] },
+  { id:7,  emoji:'🎨', name:'创造性任务',        fit:[4,5,2,3,4,2,2,3,2,3] },
+  { id:8,  emoji:'📋', name:'执行别人方案',      fit:[3,1,4,3,2,2,4,2,3,2] },
+  { id:9,  emoji:'💞', name:'深度关系',          fit:[2,3,2,2,3,5,2,2,2,2] },
+  { id:10, emoji:'🧭', name:'探索新域',          fit:[2,4,2,3,4,2,2,5,3,3] },
+  { id:11, emoji:'🌱', name:'养成新习惯',        fit:[3,1,3,3,1,1,5,2,2,2] },
+  { id:12, emoji:'🗂️', name:'整理收纳',          fit:[4,1,5,2,1,2,3,1,3,2] },
+];
+
+/* 12 成熟度题 · 前 5 双极 + 后 7 通用 */
+const MAT_V5 = [
+  /* 5 轴双极 */
+  { id:0, axis:0, q:'我能 70 分先发,回头再精修',
+    poleL:'拾贝(精雕)', poleR:'燎原(爆发)', poleLcol:'#7c4dbe', poleRcol:'#e5512a',
+    bipolar:true },
+  { id:1, axis:1, q:'我能把一个远见,三天内拆成具体可做的小步',
+    poleL:'逍遥(远见)', poleR:'运筹(全局)', poleLcol:'#5b7fc7', poleRcol:'#65875a',
+    bipolar:true },
+  { id:2, axis:2, q:'灵感来了我能跟,没灵感我也能做',
+    poleL:'方外(随性)', poleR:'苦行(耐力)', poleLcol:'#5b8db5', poleRcol:'#8a6e54',
+    bipolar:true },
+  { id:3, axis:3, q:'多事并行时我不会丢失主线',
+    poleL:'千手(并行)', poleR:'菩提(深入)', poleLcol:'#d39d2c', poleRcol:'#c089b5',
+    bipolar:true },
+  { id:4, axis:4, q:'学完一个东西能立刻试一次',
+    poleL:'百晓(博学)', poleR:'问路(探索)', poleLcol:'#2c4a78', poleRcol:'#6f9486',
+    bipolar:true },
+  /* 7 通用 1-5 */
+  { id:5, axis:'g', q:'我对自己擅长什么有清晰认识',         sub:'通用 · 自知' },
+  { id:6, axis:'g', q:'压力下我还能保持本来的样子做事',     sub:'通用 · 抗压' },
+  { id:7, axis:'g', q:'失败后我能复盘并继续前进',           sub:'通用 · 复原' },
+  { id:8, axis:'g', q:'到点了我能停下来,不强行透支',       sub:'通用 · 节律' },
+  { id:9, axis:'g', q:'我能放弃已经投入但不该再做的事',     sub:'通用 · 取舍' },
+  { id:10,axis:'g', q:'我能为了长期收益,接受短期没回报',   sub:'通用 · 延迟' },
+  { id:11,axis:'g', q:'我能在合适的时候说"我做不到"',       sub:'通用 · 承认' },
+];
+
+/* 段落 tag 分类(随机/按句长大致映射) · 用于 Gallup paras tagging */
+const PARA_TAGS = ['identify','behavior','emotion','signal','resource'];
+const TAG_LABEL = { identify:'识别', behavior:'行为', emotion:'情绪', signal:'信号', resource:'资源' };
+
+/* ═══════════════════ APP STATE ═══════════════════ */
+const state = {
+  view:0,
+  goalCat:null, goal:'', time:'', why:new Set(),
+  emotions:new Set(),
+  scenarios:new Set(),       // flat idx into SCN flat list
+  rates:{ M:0, A:0, P:0, F:0, E:0, C:0, S:0, R:0 },
+  appScenarios:[],
+  maturity:new Array(12).fill(0),
+};
+
+/* flat SCN_CATS_V5 to single array for affinity lookup */
+const SCENARIOS_FLAT = SCN_CATS_V5.flatMap(c => c.items);
+
+
+/* ═══════════════════ V5 · NAV + RENDER ═══════════════════ */
+
+function goView(n){
+  state.view = n;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', +v.dataset.view === n));
+  document.getElementById('stepNum').textContent = String(n+1).padStart(2,'0');
+  document.querySelectorAll('.progress .seg').forEach((seg,i) => {
+    seg.classList.remove('done','curr');
+    if(i < n) seg.classList.add('done');
+    else if(i === n) seg.classList.add('curr');
+  });
+  if(n === 6) renderResult();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => goView(+b.dataset.go)));
+
+/* 重启:清空 state + 重置 UI · 避免脏数据残留 */
+document.getElementById('restart')?.addEventListener('click', () => {
+  // 清空数据
+  state.goalCat = null; state.goal = ''; state.time = '';
+  state.why = new Set(); state.emotions = new Set(); state.scenarios = new Set();
+  state.rates = { M:0, A:0, P:0, F:0, E:0, C:0, S:0, R:0 };
+  state.appScenarios = [];
+  state.maturity = new Array(12).fill(0);
+  // 重新加载页面是最干净的方式 (各 IIFE 内部的 DOM state 也清掉)
+  setTimeout(() => location.reload(), 50);
+}, { capture: true });
+
+/* ═══════════════════ Goal tree ═══════════════════ */
+(function(){
+  const wrap = document.getElementById('goalTree');
+  let cat = null;
+  function render(){
+    const cats = GOAL_TREE.map((g,i) => `
+      <span class="tree-tile ${cat===i?'on':''}" data-c="${i}">
+        <span class="em">${g.em}</span>${g.t}
+      </span>
+    `).join('');
+    let html = `<div class="tree-row">${cats}</div>`;
+    if(cat !== null){
+      const subs = GOAL_TREE[cat].subs.map(s => `
+        <span class="tree-tile ${state.goal===s?'on':''}" data-s="${s.replace(/"/g,'&quot;')}">${s}</span>
+      `).join('');
+      html += `<div class="tree-row sub">${subs}<span class="tree-tile" data-custom="1"><span class="em">✏️</span>自己写一个</span></div>`;
+    }
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('[data-c]').forEach(t => t.addEventListener('click', () => { cat = +t.dataset.c; state.goalCat = GOAL_TREE[cat].t; state.goal=''; render(); }));
+    wrap.querySelectorAll('[data-s]').forEach(t => t.addEventListener('click', () => { state.goal = t.dataset.s; render(); }));
+    const custom = wrap.querySelector('[data-custom]');
+    if(custom) custom.addEventListener('click', () => {
+      const v = prompt('简短描述你的目标(一句话)');
+      if(v && v.trim()){ state.goal = v.trim(); render(); }
+    });
+  }
+  render();
+})();
+
+/* ═══════════════════ Time slider · Apple-grade motion ═══════════════════ */
+(function(){
+  const slider = document.getElementById('timeSlider');
+  const marks = document.getElementById('timeMarks');
+  const thumb = document.getElementById('timeThumb');
+  const fill  = slider.querySelector('.ts-fill');
+  const PADDING = 14; // CSS .time-slider padding-x
+  let innerW = 0, currentI = -1, dragging = false, raf = 0, pendingPx = null;
+
+  marks.innerHTML = TIME_BUCKETS.map((t,i) => `<span class="ts-mark" data-i="${i}">${t.v}</span>`).join('');
+  thumb.setAttribute('tabindex','0');
+  thumb.setAttribute('role','slider');
+  thumb.setAttribute('aria-valuemin','0');
+  thumb.setAttribute('aria-valuemax', String(TIME_BUCKETS.length - 1));
+
+  function measureWidth(){ innerW = slider.getBoundingClientRect().width - PADDING*2; }
+  const ro = new __RO(() => { measureWidth(); if(currentI >= 0) applyByIndex(currentI, false); });
+  ro.observe(slider);
+
+  function pxFromPct(pct){ return PADDING + (pct/100) * innerW; }
+  function applyByIndex(i, animate=true){
+    currentI = i;
+    state.time = TIME_BUCKETS[i].full;
+    const pct = TIME_BUCKETS[i].bar;
+    if(!innerW) measureWidth();
+    if(!animate) slider.classList.add('dragging');
+    thumb.style.setProperty('--tx-px', pxFromPct(pct) + 'px');
+    fill.style.width = pct + '%';
+    thumb.textContent = TIME_BUCKETS[i].v;
+    thumb.setAttribute('aria-valuenow', i);
+    marks.querySelectorAll('.ts-mark').forEach((m,j) => m.classList.toggle('on', j===i));
+    if(!animate) requestAnimationFrame(() => slider.classList.remove('dragging'));
+  }
+  function nearestIndex(pct){
+    return TIME_BUCKETS.reduce((best,b,i) => Math.abs(b.bar - pct) < Math.abs(TIME_BUCKETS[best].bar - pct) ? i : best, 0);
+  }
+  function pctFromEvent(e){
+    if(!innerW) measureWidth();
+    const r = slider.getBoundingClientRect();
+    return Math.max(0, Math.min(100, ((e.clientX - r.left - PADDING) / innerW) * 100));
+  }
+  function flushPending(){
+    raf = 0;
+    if(pendingPx == null) return;
+    thumb.style.setProperty('--tx-px', pendingPx + 'px');
+    const pct = ((pendingPx - PADDING) / innerW) * 100;
+    fill.style.width = pct + '%';
+    const i = nearestIndex(pct);
+    if(i !== currentI){ thumb.textContent = TIME_BUCKETS[i].v; }
+    pendingPx = null;
+  }
+
+  marks.querySelectorAll('.ts-mark').forEach(m => m.addEventListener('click', () => applyByIndex(+m.dataset.i, true)));
+
+  // pointer drag on thumb
+  thumb.addEventListener('pointerdown', e => {
+    dragging = true;
+    slider.classList.add('dragging');
+    thumb.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+  });
+  thumb.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    pendingPx = pxFromPct(pctFromEvent(e));
+    if(!raf) raf = requestAnimationFrame(flushPending);
+  });
+  function release(e){
+    if(!dragging) return;
+    dragging = false;
+    slider.classList.remove('dragging');
+    const pct = pctFromEvent(e);
+    applyByIndex(nearestIndex(pct), true);
+  }
+  thumb.addEventListener('pointerup', release);
+  thumb.addEventListener('pointercancel', () => { dragging = false; slider.classList.remove('dragging'); });
+
+  // click on track (not on thumb / mark)
+  slider.addEventListener('click', e => {
+    if(e.target === thumb || e.target.classList.contains('ts-mark')) return;
+    applyByIndex(nearestIndex(pctFromEvent(e)), true);
+  });
+  // keyboard
+  thumb.addEventListener('keydown', e => {
+    if(e.key === 'ArrowRight' && currentI < TIME_BUCKETS.length-1) applyByIndex(currentI+1, true);
+    if(e.key === 'ArrowLeft'  && currentI > 0) applyByIndex(currentI-1, true);
+  });
+
+  // init: 不调用 applyByIndex —— 让 thumb 保持初始位置（默认 --tx-px=14px 在 padding 边缘 + "1w" 文字提示）
+  measureWidth();
+})();
+
+/* ═══════════════════ Why cards (multi-select 2) ═══════════════════ */
+(function(){
+  const grid = document.getElementById('whyGrid');
+  const cnt = document.getElementById('whyCount');
+  grid.innerHTML = WHY_OPTIONS.map((w,i) => `
+    <div class="reason-card" data-i="${i}">
+      <span class="em">${w.em}</span>
+      <span>${w.t}</span>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.reason-card').forEach(c => {
+    c.addEventListener('click', () => {
+      const i = +c.dataset.i;
+      if(state.why.has(i)){ state.why.delete(i); c.classList.remove('on'); }
+      else if(state.why.size < 2){ state.why.add(i); c.classList.add('on'); }
+      else return;
+      cnt.textContent = state.why.size + ' / 2';
+      cnt.classList.toggle('zero', state.why.size === 0);
+      // disable others if 2 selected
+      grid.querySelectorAll('.reason-card').forEach(x => {
+        const idx = +x.dataset.i;
+        x.classList.toggle('disabled', state.why.size >= 2 && !state.why.has(idx));
+      });
+    });
+  });
+})();
+
+/* ═══════════════════ Emotion 7×3 grid ═══════════════════ */
+(function(){
+  const grid = document.getElementById('emoGrid');
+  const cnt = document.getElementById('emoCount');
+  // build 3×7 layout
+  const cells = [];
+  for(let r=0; r<3; r++){
+    for(let c=0; c<7; c++){
+      const g = EMOTION_GRID.find(e => e.row === r && e.col === c);
+      if(g){
+        const e = EMOTIONS[g.idx];
+        cells.push(`<div class="emo-cell" data-i="${g.idx}"><span class="em">${e.emoji}</span><span class="lab">${e.t.replace(' / ', '/')}</span></div>`);
+      } else {
+        cells.push(`<div class="emo-cell empty"></div>`);
+      }
+    }
+  }
+  grid.innerHTML = cells.join('');
+  grid.querySelectorAll('.emo-cell:not(.empty)').forEach(c => {
+    c.addEventListener('click', () => {
+      const i = +c.dataset.i;
+      if(state.emotions.has(i)){ state.emotions.delete(i); c.classList.remove('on'); }
+      else{ state.emotions.add(i); c.classList.add('on'); }
+      cnt.textContent = state.emotions.size;
+      cnt.classList.toggle('zero', state.emotions.size === 0);
+    });
+  });
+})();
+
+/* ═══════════════════ Failure scenarios (6 cats) ═══════════════════ */
+(function(){
+  const wrap = document.getElementById('scnCats');
+  const total = document.getElementById('scCount');
+  let flatIdx = 0;
+  wrap.innerHTML = SCN_CATS_V5.map((cat,ci) => {
+    const meta = CAT_META[ci];
+    const chips = cat.items.map(it => {
+      const f = flatIdx++;
+      return `<span class="chip" data-i="${f}" data-tt="${it.t.replace(/"/g,'&quot;')}"><span class="em">${it.em}</span>${it.kw}</span>`;
+    }).join('');
+    return `<div class="cat-card" style="--cat-color:${meta.color}; --cat-tint:${meta.tint}">
+      <div class="cat-head">
+        <div class="ic-box"><svg class="ic"><use href="#${meta.ic}"/></svg></div>
+        <div>
+          <div class="cat-name">${meta.name}</div>
+          <div class="cat-sub">${meta.sub} · ${cat.items.length} 项</div>
+        </div>
+        <div class="cat-cnt zero" data-cat="${ci}">0</div>
+      </div>
+      <div class="chip-cloud">${chips}</div>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      const i = +c.dataset.i;
+      if(state.scenarios.has(i)){ state.scenarios.delete(i); c.classList.remove('on'); }
+      else{ state.scenarios.add(i); c.classList.add('on'); }
+      total.textContent = state.scenarios.size;
+      total.classList.toggle('zero', state.scenarios.size === 0);
+      // per-cat
+      let idx = 0;
+      SCN_CATS_V5.forEach((cat,ci) => {
+        let n = 0;
+        for(let k=0;k<cat.items.length;k++){ if(state.scenarios.has(idx++)) n++; }
+        const el = wrap.querySelector(`[data-cat="${ci}"]`);
+        el.textContent = n;
+        el.classList.toggle('zero', n === 0);
+      });
+    });
+  });
+})();
+
+/* ═══════════════════ Slider helper (1-5) ═══════════════════ */
+/* APPLE-LEVEL makeSlider: GPU translate3d + rAF + dragging 状态机 + free-follow during drag */
+function makeSlider(el, onChange, initialVal){
+  const fill = el.querySelector('.fill');
+  const thumb = el.querySelector('.thumb');
+  const PADDING = 10; // CSS .slider padding-x
+  let innerW = 0, currentV = 0, dragging = false, raf = 0, pendingPx = null;
+
+  thumb.setAttribute('tabindex', '0');
+  thumb.setAttribute('role', 'slider');
+  thumb.setAttribute('aria-valuemin', '1');
+  thumb.setAttribute('aria-valuemax', '5');
+
+  function measureWidth(){ innerW = el.getBoundingClientRect().width - PADDING*2; }
+  const ro = new __RO(() => { measureWidth(); if(currentV) applyValue(currentV, false); });
+  ro.observe(el);
+
+  function pxFromPct(pct){ return PADDING + (pct/100) * innerW; }
+  function pctFromV(v){ return (v - 1) * 25; }
+  function pctFromEvent(e){
+    if(!innerW) measureWidth();
+    const r = el.getBoundingClientRect();
+    return Math.max(0, Math.min(100, ((e.clientX - r.left - PADDING) / innerW) * 100));
+  }
+
+  function applyValue(v, animate=true){
+    currentV = v;
+    if(!innerW) measureWidth();
+    const pct = pctFromV(v);
+    if(!animate) el.classList.add('dragging');
+    el.style.setProperty('--pos', pct);
+    thumb.style.setProperty('--tx-px', pxFromPct(pct) + 'px');
+    fill.style.width = pct + '%';
+    thumb.textContent = v;
+    thumb.setAttribute('aria-valuenow', v);
+    thumb.classList.add('touched');
+    if(!animate) requestAnimationFrame(() => el.classList.remove('dragging'));
+  }
+  function freeFollow(px){
+    thumb.style.setProperty('--tx-px', px + 'px');
+    const pct = ((px - PADDING) / innerW) * 100;
+    fill.style.width = pct + '%';
+    const v = Math.max(1, Math.min(5, Math.round(pct / 25) + 1));
+    thumb.textContent = v;
+  }
+  function flushPending(){
+    raf = 0;
+    if(pendingPx == null) return;
+    freeFollow(pendingPx);
+    pendingPx = null;
+  }
+  function snapByPct(pct){
+    pct = Math.max(0, Math.min(100, pct));
+    const v = Math.max(1, Math.min(5, Math.round(pct / 25) + 1));
+    applyValue(v, true);
+    onChange(v);
+    return v;
+  }
+
+  // pointer drag on thumb
+  thumb.addEventListener('pointerdown', e => {
+    dragging = true;
+    el.classList.add('dragging');
+    thumb.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+  });
+  thumb.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    pendingPx = pxFromPct(pctFromEvent(e));
+    if(!raf) raf = requestAnimationFrame(flushPending);
+  });
+  function release(e){
+    if(!dragging) return;
+    dragging = false;
+    el.classList.remove('dragging');
+    snapByPct(pctFromEvent(e));
+  }
+  thumb.addEventListener('pointerup', release);
+  thumb.addEventListener('pointercancel', () => { dragging = false; el.classList.remove('dragging'); });
+
+  // click on track
+  el.addEventListener('click', e => {
+    if(e.target === thumb) return;
+    snapByPct(pctFromEvent(e));
+  });
+
+  // keyboard
+  thumb.addEventListener('keydown', e => {
+    if(e.key === 'ArrowRight' && currentV < 5){ e.preventDefault(); snapByPct(currentV * 25); }
+    if(e.key === 'ArrowLeft'  && currentV > 1){ e.preventDefault(); snapByPct((currentV-2) * 25); }
+  });
+
+  if(initialVal){ measureWidth(); applyValue(initialVal, false); }
+}
+
+/* ═══════════════════ Rates 8 (view 3) ═══════════════════ */
+(function(){
+  const list = document.getElementById('rateList');
+  list.innerHTML = RATES_V5.map((r,i) => `
+    <div class="card" data-rate="${r.k}" id="rate-${r.k}">
+      <div class="card-head">
+        <div class="icbox" style="background:${r.col}15;color:${r.col}"><svg class="ic"><use href="#${r.ic}"/></svg></div>
+        <div class="info">
+          <div class="meta-row">
+            <span class="type-tag tt-scale"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/></svg> 1-5 · 越右越是</span>
+            <span style="font-size:10px;color:var(--ink-3);font-family:var(--font-mono);letter-spacing:.1em">${r.k} · ${r.sub.split(' · ')[0]}</span>
+          </div>
+          <div class="q">${r.q}</div>
+          <div class="sub">${r.sub.split(' · ')[1] || ''}</div>
+        </div>
+      </div>
+      <div class="slider" style="--accent:${r.col};--accent-deep:${r.col}">
+        <div class="track"><div class="fill"></div></div>
+        <div class="ticks"><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span></div>
+        <div class="thumb" tabindex="0" style="border-color:${r.col};color:${r.col}"></div>
+      </div>
+      <div class="slider-legend"><span>1 · 完全没有</span><span class="mid">3 · 一半一半</span><span>5 · 完全是</span></div>
+    </div>
+  `).join('');
+  RATES_V5.forEach(r => {
+    const card = document.getElementById(`rate-${r.k}`);
+    const slider = card.querySelector('.slider');
+    makeSlider(slider, v => {
+      state.rates[r.k] = v;
+      card.classList.add('touched');
+      checkRates();
+    });
+  });
+  setTimeout(checkRates, 0); // init hint
+})();
+function checkRates(){
+  const filled = Object.values(state.rates).filter(v => v > 0).length;
+  const total = Object.keys(state.rates).length;
+  const btn = document.getElementById('goView4');
+  btn.disabled = filled < total;
+  btn.setAttribute('data-hint', filled < total ? `还差 ${total - filled} 项` : '');
+}
+
+/* ═══════════════════ Honeycomb (view 4 · magnetic field) ═══════════════════ */
+(function(){
+  const comb = document.getElementById('honeyComb');
+  const slots = document.getElementById('honeySlots');
+  // 12 hex layout: row 0 (4 cells), row 1 (3 offset), row 2 (4 cells), row 3 (1 offset)
+  // 用 4-3-4-1 排列形成松散蜂窝
+  const layout = [
+    [0,1,2,3],         // row 0 (top)
+    [4,5,6],           // row 1 offset
+    [7,8,9,10],        // row 2
+    [11]               // row 3 offset
+  ];
+  comb.innerHTML = layout.map((row,ri) => `
+    <div class="honey-row ${ri%2===1?'off':''}">
+      ${row.map(idx => {
+        const s = APP_SCN_V5[idx];
+        return `<div class="honey-cell" data-id="${s.id}" data-idx="${idx}">
+          <span class="num"></span>
+          <span class="em">${s.emoji}</span>
+          <span class="nm">${s.name}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  const cells = Array.from(comb.querySelectorAll('.honey-cell'));
+  const cellCenters = [];  // populated after layout
+  function measure(){
+    cellCenters.length = 0;
+    cells.forEach(c => {
+      const r = c.getBoundingClientRect();
+      cellCenters.push({ x:r.left + r.width/2, y:r.top + r.height/2, el:c });
+    });
+  }
+  setTimeout(measure, 100);
+  window.addEventListener('resize', measure);
+
+  // magnetic field on mousemove
+  comb.addEventListener('mousemove', e => {
+    cellCenters.forEach(c => {
+      const dx = e.clientX - c.x;
+      const dy = e.clientY - c.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const max = 120;
+      if(dist < max){
+        const factor = (1 - dist/max) * 0.18;
+        c.el.style.setProperty('--mx', (dx * factor) + 'px');
+        c.el.style.setProperty('--my', (dy * factor) + 'px');
+      } else {
+        c.el.style.setProperty('--mx', '0px');
+        c.el.style.setProperty('--my', '0px');
+      }
+    });
+  });
+  comb.addEventListener('mouseleave', () => {
+    cells.forEach(c => { c.style.setProperty('--mx', '0px'); c.style.setProperty('--my', '0px'); });
+  });
+
+  // selection
+  function refresh(){
+    cells.forEach(c => {
+      const id = +c.dataset.id;
+      const ord = state.appScenarios.indexOf(id);
+      c.classList.toggle('selected', ord >= 0);
+      c.querySelector('.num').textContent = ord >= 0 ? (ord+1) : '';
+      c.classList.toggle('disabled', ord < 0 && state.appScenarios.length >= 3);
+    });
+    const slotEls = slots.querySelectorAll('.honey-slot');
+    slotEls.forEach((s,i) => {
+      if(i < state.appScenarios.length){
+        const sc = APP_SCN_V5.find(x => x.id === state.appScenarios[i]);
+        s.classList.add('filled');
+        s.innerHTML = `<span class="em">${sc.emoji}</span><span class="nm">${sc.name}</span>`;
+      } else {
+        s.classList.remove('filled');
+        s.innerHTML = `<span class="em">·</span><span class="nm">—</span>`;
+      }
+      s.setAttribute('data-n', i+1);
+    });
+    const cnt = document.getElementById('appScnCount');
+    cnt.textContent = `${state.appScenarios.length} / 3`;
+    cnt.classList.toggle('zero', state.appScenarios.length === 0);
+    const btn5 = document.getElementById('goView5');
+    btn5.disabled = state.appScenarios.length < 3;
+    btn5.setAttribute('data-hint', state.appScenarios.length < 3 ? `再选 ${3 - state.appScenarios.length} 个` : '');
+  }
+  cells.forEach(c => {
+    c.addEventListener('click', () => {
+      if(c.classList.contains('disabled')) return;
+      const id = +c.dataset.id;
+      const idx = state.appScenarios.indexOf(id);
+      if(idx >= 0){ state.appScenarios.splice(idx, 1); }
+      else if(state.appScenarios.length < 3){ state.appScenarios.push(id); }
+      refresh();
+    });
+  });
+  refresh();
+})();
+
+/* ═══════════════════ Maturity 12 (view 5) ═══════════════════ */
+(function(){
+  const list = document.getElementById('maturityList');
+  list.innerHTML = MAT_V5.map((q,i) => {
+    if(q.bipolar){
+      return `
+        <div class="card" data-mat="${i}">
+          <div class="card-head">
+            <div class="icbox" style="background:${q.poleLcol}20;color:${q.poleLcol}"><svg class="ic"><use href="#i-sliders"/></svg></div>
+            <div class="info">
+              <div class="meta-row"><span class="type-tag tt-fork"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg> 双极拖拽 · 单选位置</span></div>
+              <div class="q">${q.q}</div>
+              <div class="sub">向左偏 = 更像「${q.poleL}」 · 中点 = 平衡(化形态) · 向右偏 = 更像「${q.poleR}」</div>
+            </div>
+          </div>
+          <div class="bipolar" data-i="${i}" style="--pole-l-color:${q.poleLcol}30;--pole-r-color:${q.poleRcol}30;--pole-l-strong:${q.poleLcol};--pole-r-strong:${q.poleRcol}">
+            <div class="bp-poles"><span>${q.poleL}</span><span>${q.poleR}</span></div>
+            <div class="bp-track"></div>
+            <div class="bp-mid"></div>
+            <div class="bp-thumb">·</div>
+          </div>
+        </div>
+      `;
+    } else {
+      return `
+        <div class="card" data-mat="${i}">
+          <div class="card-head">
+            <div class="icbox" style="background:#a87aa330;color:#a87aa3"><svg class="ic"><use href="#i-trending"/></svg></div>
+            <div class="info">
+              <div class="meta-row">
+                <span class="type-tag tt-scale"><svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/></svg> 1-5 · 越右越能</span>
+                <span style="font-size:10px;color:var(--ink-3);font-family:var(--font-mono);letter-spacing:.1em">${q.sub}</span>
+              </div>
+              <div class="q">${q.q}</div>
+            </div>
+          </div>
+          <div class="slider" style="--accent:#a87aa3;--accent-deep:#7c4d76">
+            <div class="track"><div class="fill"></div></div>
+            <div class="ticks"><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span><span class="tick"></span></div>
+            <div class="thumb" tabindex="0" style="border-color:#a87aa3;color:#7c4d76"></div>
+          </div>
+          <div class="slider-legend"><span>完全做不到</span><span class="mid">一半</span><span>完全做得到</span></div>
+        </div>
+      `;
+    }
+  }).join('');
+  // bind bipolar
+  MAT_V5.forEach((q,i) => {
+    const card = list.querySelector(`[data-mat="${i}"]`);
+    if(q.bipolar){
+      const bp = card.querySelector('.bipolar');
+      const thumb = bp.querySelector('.bp-thumb');
+      const PADDING = 10;
+      let innerW = 0, currentV = 0, dragging = false, raf = 0, pendingPx = null;
+
+      thumb.setAttribute('tabindex','0');
+      thumb.setAttribute('role','slider');
+
+      function measureW(){ innerW = bp.getBoundingClientRect().width - PADDING*2; }
+      const ro = new __RO(() => { measureW(); if(currentV) applyValue(currentV, false); });
+      ro.observe(bp);
+
+      function pxFromPct(pct){ return PADDING + (pct/100) * innerW; }
+      function pctFromEvent(e){
+        if(!innerW) measureW();
+        const r = bp.getBoundingClientRect();
+        return Math.max(0, Math.min(100, ((e.clientX - r.left - PADDING) / innerW) * 100));
+      }
+      function applyValue(v, animate=true){
+        currentV = v;
+        if(!innerW) measureW();
+        const sp = (v - 1) * 25;
+        if(!animate) bp.classList.add('dragging');
+        thumb.style.setProperty('--tx-px', pxFromPct(sp) + 'px');
+        thumb.textContent = (v === 3 ? '⇄' : (v < 3 ? '←' + (3-v) : (v-3) + '→'));
+        bp.classList.remove('left','right');
+        if(v < 3) bp.classList.add('left');
+        else if(v > 3) bp.classList.add('right');
+        state.maturity[i] = v;
+        card.classList.add('touched');
+        if(!animate) requestAnimationFrame(() => bp.classList.remove('dragging'));
+      }
+      function freeFollow(px){
+        thumb.style.setProperty('--tx-px', px + 'px');
+        const pct = ((px - PADDING) / innerW) * 100;
+        const v = Math.max(1, Math.min(5, Math.round(pct / 25) + 1));
+        thumb.textContent = (v === 3 ? '⇄' : (v < 3 ? '←' + (3-v) : (v-3) + '→'));
+        bp.classList.remove('left','right');
+        if(v < 3) bp.classList.add('left'); else if(v > 3) bp.classList.add('right');
+      }
+      function flushPending(){ raf = 0; if(pendingPx != null){ freeFollow(pendingPx); pendingPx = null; } }
+      function snapByPct(pct){
+        pct = Math.max(0, Math.min(100, pct));
+        const v = Math.max(1, Math.min(5, Math.round(pct / 25) + 1));
+        applyValue(v, true);
+        checkMaturity();
+        return v;
+      }
+
+      thumb.addEventListener('pointerdown', e => {
+        dragging = true;
+        bp.classList.add('dragging');
+        thumb.setPointerCapture(e.pointerId);
+        e.stopPropagation();
+      });
+      thumb.addEventListener('pointermove', e => {
+        if(!dragging) return;
+        pendingPx = pxFromPct(pctFromEvent(e));
+        if(!raf) raf = requestAnimationFrame(flushPending);
+      });
+      function release(e){
+        if(!dragging) return;
+        dragging = false;
+        bp.classList.remove('dragging');
+        snapByPct(pctFromEvent(e));
+      }
+      thumb.addEventListener('pointerup', release);
+      thumb.addEventListener('pointercancel', () => { dragging = false; bp.classList.remove('dragging'); });
+
+      bp.addEventListener('click', e => {
+        if(e.target === thumb) return;
+        snapByPct(pctFromEvent(e));
+      });
+      thumb.addEventListener('keydown', e => {
+        if(e.key === 'ArrowRight' && currentV < 5){ e.preventDefault(); snapByPct(currentV * 25); }
+        if(e.key === 'ArrowLeft'  && currentV > 1){ e.preventDefault(); snapByPct((currentV-2) * 25); }
+      });
+    } else {
+      const slider = card.querySelector('.slider');
+      makeSlider(slider, v => { state.maturity[i] = v; card.classList.add('touched'); checkMaturity(); });
+    }
+  });
+  // bipolar 改值后也要检查——监听 list 内任何 pointer/click 事件
+  list.addEventListener('pointerup', () => setTimeout(checkMaturity, 0));
+  list.addEventListener('click', () => setTimeout(checkMaturity, 0));
+  setTimeout(checkMaturity, 0); // init hint
+})();
+function checkMaturity(){
+  const filled = state.maturity.filter(v => v > 0).length;
+  const total = state.maturity.length;
+  const btn = document.getElementById('goResult');
+  if(!btn) return;
+  btn.disabled = filled < total;
+  btn.setAttribute('data-hint', filled < total ? `还差 ${total - filled} 项` : '');
+}
+
+/* ═══════════════════ Spectrum tabs ═══════════════════ */
+document.querySelectorAll('.spec-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.spec-tab').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    const m = t.dataset.spec;
+    document.getElementById('specList').classList.toggle('off', m !== 'list');
+    document.getElementById('radarWrap').classList.toggle('on', m === 'radar');
+  });
+});
+
+/* ═══════════════════ Compute algorithm v5 (adapted) ═══════════════════ */
+function computeAlgorithmV5(){
+  const raw = {};
+  TALENTS.forEach(t => raw[t.id] = 0);
+  TALENTS.forEach(t => {
+    const profile = DIM_PROFILES_V5[t.id];
+    for(const dim in profile){
+      raw[t.id] += profile[dim] * (state.rates[dim] - 3);
+    }
+  });
+  state.scenarios.forEach(idx => {
+    const aff = SCENARIOS_FLAT[idx].aff;
+    for(const tid in aff){ raw[tid] += aff[tid]; }
+  });
+  state.emotions.forEach(idx => {
+    const aff = EMOTIONS[idx].aff;
+    for(const tid in aff){ raw[tid] += aff[tid]; }
+  });
+  // normalize
+  const minVal = Math.min(...Object.values(raw));
+  const shifted = {}; TALENTS.forEach(t => shifted[t.id] = raw[t.id] - minVal + 0.5);
+  const total = Object.values(shifted).reduce((a,b) => a+b, 0);
+  const strength = {}; TALENTS.forEach(t => strength[t.id] = (shifted[t.id] / total) * 100);
+  // maturity · axisQ from bipolar (1-5 偏离 3 取距离) · general 7 题平均
+  const generalAvg = (state.maturity.slice(5).reduce((a,b)=>a+b,0)) / 7;
+  const maturity = {};
+  TALENTS.forEach(t => {
+    const axisQ = state.maturity[t.axis];   // 1-5
+    // bipolar 题:
+    //   axisQ=3 平衡 = 这条轴上的两个对立天赋都能灵活切换 (双高)
+    //   axisQ=1 (强偏 poleL=pole +1 那一极) → pole=+1 的天赋更"用得动" (高 mat)
+    //                                       → pole=-1 的天赋长期不练 (低 mat)
+    //   axisQ=5 (强偏 poleR=pole -1 那一极) → 反之
+    // balance = 平衡度 (中点最高); polarity = 偏 pole 与天赋 pole 是否对齐
+    const balance = 5 - Math.abs(axisQ - 3);     // 3→5, 2/4→4, 1/5→3
+    // 用户偏哪一极: axisQ<3 偏 poleL(+1), axisQ>3 偏 poleR(-1)
+    // 对齐分: 用户偏向与天赋 pole 同向 → 加分, 反向 → 减分
+    const userPole = axisQ < 3 ? +1 : (axisQ > 3 ? -1 : 0);
+    const distance = Math.abs(axisQ - 3);        // 0..2
+    const alignment = userPole === 0 ? 0 : (userPole === t.pole ? +1 : -1);
+    // bipolarScore: 中点 = balance 主导; 极端 = 对齐方向区分
+    // bipolarScore ∈ [~1, ~5]
+    const bipolarScore = balance + alignment * distance * 0.7;
+    const score = Math.max(1, Math.min(5, bipolarScore * 0.55 + generalAvg * 0.45));
+    maturity[t.id] = score * 20;  // 0-100
+  });
+  // struggle
+  const struggle = {};
+  TALENTS.forEach(t => {
+    let s = 0;
+    state.scenarios.forEach(idx => { const a = SCENARIOS_FLAT[idx].aff; if(a[t.id]) s += a[t.id]; });
+    state.emotions.forEach(idx => { const a = EMOTIONS[idx].aff; if(a[t.id]) s += a[t.id] * 0.5; });
+    struggle[t.id] = Math.min(1, s / 2.5);
+  });
+  // states
+  const states = {};
+  TALENTS.forEach(t => states[t.id] = determineState(strength[t.id], maturity[t.id], struggle[t.id]));
+  // scenario diagnosis
+  const scnDiag = [];
+  state.appScenarios.forEach(scnId => {
+    const scn = APP_SCN_V5.find(s => s.id === scnId);
+    const ts = TALENTS.map((t,i) => {
+      const fit = scn.fit[i], str = strength[t.id], mat = maturity[t.id];
+      return { talent:t, fit, str, mat, performance:(fit/5)*(str/100)*(mat/100) };
+    });
+    const topFit = [...ts].sort((a,b) => b.fit - a.fit).slice(0,3);
+    const avgFit = topFit.reduce((s,t)=>s+t.fit,0)/3;
+    const avgStr = topFit.reduce((s,t)=>s+t.str,0)/3;
+    const avgMat = topFit.reduce((s,t)=>s+t.mat,0)/3;
+    let zone, zoneClass, zoneLabel, zoneEm, summary;
+    if(avgStr >= 15 && avgMat >= 55){
+      zone='flow'; zoneClass='zone-flow'; zoneLabel='心流区'; zoneEm='🌊';
+      summary='你的强项和这件事高度匹配,能驾驭得动。这是你该多接的事。';
+    } else if(avgStr >= 15 && avgMat < 55){
+      zone='frustration'; zoneClass='zone-frustration'; zoneLabel='挫败区'; zoneEm='⚡';
+      summary='你有这件事需要的天赋,但还没练到能稳定输出。这是你该花力气提升成熟度的地方。';
+    } else if(avgStr < 15 && avgMat >= 55){
+      zone='dormant'; zoneClass='zone-dormant'; zoneLabel='雪藏区'; zoneEm='🌙';
+      summary='你能用,但这不是你的强项。能不做就转出去,做了也别消耗自己。';
+    } else {
+      zone='discard'; zoneClass='zone-discard'; zoneLabel='弃用区'; zoneEm='✕';
+      summary='这件事不该让你做。能找人合作就找人合作,或重新设计任务。';
+    }
+    scnDiag.push({ scn, topFit, zone, zoneClass, zoneLabel, zoneEm, summary, avgStr, avgMat });
+  });
+  return { raw, strength, maturity, struggle, states, scnDiag };
+}
+
+/* ═══════════════════ RENDER RESULT ═══════════════════ */
+const formatBold = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+function renderResult(){
+  const algo = computeAlgorithmV5();
+  const { strength, maturity, struggle, states, scnDiag, raw } = algo;
+  const sorted = TALENTS.map(t => ({
+    ...t, str:strength[t.id], mat:maturity[t.id],
+    struggle:struggle[t.id], state:states[t.id],
+  })).sort((a,b) => b.str - a.str);
+
+  renderHero(sorted);
+  renderMatrix(sorted, algo);
+  renderQuadrant(sorted);
+  renderSpectrumList(sorted);
+  renderRadar(sorted);
+  renderTalentDetails(sorted);
+  renderScenarioCards(scnDiag);
+  renderDebug(sorted, algo);
+
+  const dt = new Date();
+  document.getElementById('resultDate').textContent =
+    `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')} 生成 · 建议 3 个月后复测`;
+}
+
+function renderHero(sorted){
+  const t1 = sorted[0], t2 = sorted[1], t3 = sorted[2];
+  const c1 = TALENT_CONTENT[t1.id], c2 = TALENT_CONTENT[t2.id], c3 = TALENT_CONTENT[t3.id];
+  const st1 = STATES[t1.state];
+  const stateHex = stateColorHex(t1.state);
+  const heroEl = document.getElementById('heroCard');
+  heroEl.style.setProperty('--hero-glow', t1.color + '40');
+  heroEl.innerHTML = `
+    <div class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">你的天赋指纹 · TOP 3</div>
+          <h2 class="hero-title">
+            <span>${t1.name}</span><span class="sep">·</span>
+            <span>${t2.name}</span><span class="sep">·</span>
+            <span>${t3.name}</span>
+          </h2>
+          <div class="hero-states">
+            ${[t1,t2,t3].map(t => {
+              const st = STATES[t.state];
+              const cc = TALENT_CONTENT[t.id];
+              return `<span class="hero-state" style="--seal-bg:${t.color}"><span class="seal">${cc.seal}</span>${t.name} · ${st.n}</span>`;
+            }).join('')}
+          </div>
+          <p class="hero-desc">
+            你的核心天赋是 <span class="hl">${t1.name}、${t2.name}、${t3.name}</span>。
+            主天赋 <span class="hl">${t1.name}</span> 当前
+            <span class="state-mark" style="--state-bg:${stateHex}40; --state-fg:${stateHex}">${st1.n}期</span>
+            ——${(c1.states[t1.state].desc).split('。')[0]}。
+          </p>
+        </div>
+        <div class="hero-emblem">
+          <svg class="geo" viewBox="0 0 220 220">
+            <defs>
+              <radialGradient id="hg-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#d9bf95" stop-opacity=".25"/>
+                <stop offset="100%" stop-color="#d9bf95" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="110" cy="110" r="100" fill="url(#hg-glow)"/>
+            <path d="M 110 30 A 90 90 0 0 1 178 145 L 110 30 Z M 110 30 A 90 90 0 0 0 42 145 L 110 30 Z M 42 145 A 90 90 0 0 0 178 145"
+                  fill="none" stroke="rgba(217,191,149,.3)" stroke-width="1.2"/>
+            <circle cx="110" cy="50"  r="2.5" fill="${t1.color}"/>
+            <circle cx="46"  cy="148" r="2.5" fill="${t2.color}"/>
+            <circle cx="174" cy="148" r="2.5" fill="${t3.color}"/>
+          </svg>
+          ${t1.img ? `<img class="hero-ip" src="${t1.img}" alt="${t1.name}" loading="eager"/>` : ''}
+          <div class="he-seal s1" style="--seal-bg:${t1.color}">${c1.seal}</div>
+          <div class="he-seal s2" style="--seal-bg:${t2.color}">${c2.seal}</div>
+          <div class="he-seal s3" style="--seal-bg:${t3.color}">${c3.seal}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function stateColorHex(s){
+  const map = ['#9a8d7e','#b08962','#e5512a','#e26144','#a8262a','#5b7fc7','#5a8c5a','#d39d2c'];
+  return map[s] || '#9a8d7e';
+}
+
+/* ═══ Bivariate Heatmap Matrix ═══
+   设计原理: 模式识别 → 视觉通道映射
+   - strength (rank/轴轮廓/极性平衡) → cell fill 明度 (sequential brand-blue ramp)
+   - maturity (驾驭程度)             → cell 内 ring (SVG 圆环进度)
+   - state (8 离散级)                 → cell 角标小圆点 (state token 色 + 形状冗余)
+   - outlier (strength≫maturity)     → ⚠ 角标 (pop-out)
+   - rank top 3                       → 数字 badge */
+function renderMatrix(sorted){
+  const wrap = document.getElementById('matrixWrap');
+  const rankMap = {};
+  sorted.forEach((t,i) => rankMap[t.id] = i+1);
+  const matRankMap = {};
+  [...sorted].sort((a,b) => b.mat - a.mat).forEach((t,i) => matRankMap[t.id] = i+1);
+
+  const axisNames = ['精度轴','视野轴','节律轴','焦点轴','知行轴'];
+  const axisCols  = ['#7c4dbe','#5b7fc7','#5b8db5','#d39d2c','#2c4a78'];
+  // strength range for 5-bin sequential ramp
+  const strs = sorted.map(t => t.str);
+  const sMax = Math.max(...strs);
+  const strBin = s => Math.min(4, Math.floor((s / sMax) * 5)); // 0..4
+  // outlier detection: |strZ - matZ| > 1.0
+  const sMean = strs.reduce((a,b)=>a+b,0)/strs.length;
+  const sStd  = Math.sqrt(strs.map(v=>(v-sMean)**2).reduce((a,b)=>a+b,0)/strs.length) || 1;
+  const mats = sorted.map(t => t.mat);
+  const mMean = mats.reduce((a,b)=>a+b,0)/mats.length;
+  const mStd  = Math.sqrt(mats.map(v=>(v-mMean)**2).reduce((a,b)=>a+b,0)/mats.length) || 1;
+  const outlierScore = t => ((t.str - sMean)/sStd) - ((t.mat - mMean)/mStd);
+
+  const cellHTML = (t) => {
+    if(!t) return `<div class="hm-cell empty"></div>`;
+    const rank = rankMap[t.id];
+    const bin = strBin(t.str);
+    const stHex = stateColorHex(t.state);
+    const stName = STATES[t.state].n;
+    const seal = TALENT_CONTENT[t.id].seal;
+    const matPct = Math.round(t.mat);
+    // SVG ring: r=20, circumference=2πr≈125.66
+    const ringDash = (matPct / 100) * 125.66;
+    const isTop3 = rank <= 3;
+    const oScore = outlierScore(t);
+    const isOutlier = Math.abs(oScore) > 1.0;
+    const outlierKind = oScore > 0 ? 'overload' : 'dormant'; // overload=高强低熟, dormant=低强高熟
+    return `<div class="hm-cell s${bin}${isTop3?' top3':''}${isOutlier?' outlier':''}" data-talent="${t.id}"
+                 title="${t.name} · 强度 ${t.str.toFixed(1)}% · 成熟度 ${matPct}% · ${stName}">
+      <div class="hm-corner-tl">
+        ${isTop3 ? `<span class="hm-rank">${rank}</span>` : `<span class="hm-rank-thin">${rank}</span>`}
+      </div>
+      <div class="hm-corner-tr">
+        <span class="hm-state-dot" style="--dot-c:${stHex}" title="${stName}"></span>
+        ${isOutlier ? `<span class="hm-warn ${outlierKind}" title="${outlierKind==='overload'?'高强度但成熟度不足':'成熟但低强度·待激活'}">${outlierKind==='overload'?'!':'·'}</span>` : ''}
+      </div>
+      <svg class="hm-ring" viewBox="-25 -25 50 50" aria-hidden="true">
+        <circle r="20" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="3.5"/>
+        <circle r="20" fill="none" stroke="currentColor" stroke-width="3.5"
+                stroke-linecap="round" stroke-dasharray="${ringDash} 125.66"
+                transform="rotate(-90)"/>
+      </svg>
+      <div class="hm-seal">${seal}</div>
+      <div class="hm-name">${t.name}</div>
+      <div class="hm-val">${t.str.toFixed(1)}<span class="u">%</span></div>
+    </div>`;
+  };
+
+  let html = `<div class="heatmap">
+    <div class="hm-grid">
+      <div class="hm-cornerlabel"></div>`;
+  axisNames.forEach((n,i) => {
+    html += `<div class="hm-colhead" style="--col-c:${axisCols[i]}">${n}</div>`;
+  });
+  [+1, -1].forEach(pole => {
+    html += `<div class="hm-rowhead">${pole === +1 ? '+ 极' : '− 极'}</div>`;
+    for(let ax=0; ax<5; ax++){
+      const t = sorted.find(x => x.axis === ax && x.pole === pole);
+      html += cellHTML(t);
+    }
+  });
+  html += `</div>`;
+
+  // legend: strength ramp + maturity ring + state palette
+  html += `<div class="hm-legend">
+    <div class="hm-leg-item">
+      <div class="hm-leg-label">强度</div>
+      <div class="hm-ramp">${[0,1,2,3,4].map(b => `<span class="hm-ramp-step s${b}"></span>`).join('')}</div>
+      <div class="hm-leg-axis"><span>弱</span><span>强</span></div>
+    </div>
+    <div class="hm-leg-item">
+      <div class="hm-leg-label">成熟度</div>
+      <div class="hm-leg-rings">
+        ${[20,55,90].map(p => `
+          <svg viewBox="-25 -25 50 50" class="hm-leg-ring">
+            <circle r="20" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="3.5"/>
+            <circle r="20" fill="none" stroke="var(--ink-1)" stroke-width="3.5"
+                    stroke-linecap="round" stroke-dasharray="${p/100*125.66} 125.66" transform="rotate(-90)"/>
+          </svg>`).join('')}
+      </div>
+      <div class="hm-leg-axis"><span>低</span><span>高</span></div>
+    </div>
+    <div class="hm-leg-item hm-leg-state">
+      <div class="hm-leg-label">当前状态</div>
+      <div class="hm-state-grid">
+        ${STATES.map((s,i) => `<span class="hm-leg-state-item"><span class="hm-state-dot" style="--dot-c:${stateColorHex(i)}"></span>${s.n}</span>`).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  // state distribution bar: 10 talents 按 strength 排序后,按 state 着色,一条 stacked bar
+  html += `<div class="hm-dist">
+    <div class="hm-dist-label">状态分布(按强度从高到低排序)</div>
+    <div class="hm-dist-bar">
+      ${sorted.map(t => `<span class="hm-dist-seg" style="--seg-c:${stateColorHex(t.state)}"
+                              title="${t.name} · ${STATES[t.state].n}">
+        <span class="hm-dist-mini">${TALENT_CONTENT[t.id].seal}</span>
+      </span>`).join('')}
+    </div>
+  </div>`;
+
+  html += `</div>`;
+  wrap.innerHTML = html;
+}
+
+function renderQuadrant(sorted){
+  const wrap = document.getElementById('quadWrap');
+  wrap.innerHTML = `
+    <div style="position:relative">
+      <div class="quad-yax-label">成熟度 →</div>
+      <div class="quad-stage" id="quadStage">
+        <div class="quad-bg">
+          <div class="q-tl"></div><div class="q-tr"></div>
+          <div class="q-bl"></div><div class="q-br"></div>
+        </div>
+        <div class="quad-label q-l-tl">反 噬<span class="sub">力大未驯</span></div>
+        <div class="quad-label q-l-tr">化 形<span class="sub">天赋自如</span></div>
+        <div class="quad-label q-l-bl">沉 睡<span class="sub">力小未练</span></div>
+        <div class="quad-label q-l-br">已 驯<span class="sub">可借不主</span></div>
+      </div>
+      <div class="quad-xax-label">强度 →</div>
+    </div>
+  `;
+  const stage = document.getElementById('quadStage');
+  const maxStr = Math.max(...sorted.map(t => t.str), 20);
+  sorted.forEach(t => {
+    const c = TALENT_CONTENT[t.id];
+    const x = Math.min(96, Math.max(4, (t.str / maxStr) * 92 + 4));
+    const y = 100 - Math.min(96, Math.max(4, (t.mat / 100) * 92 + 4));
+    const sz = 30 + Math.min(20, t.str * 1.0);
+    const stHex = stateColorHex(t.state);
+    const dot = document.createElement('div');
+    dot.className = 'quad-dot';
+    dot.style.left = x + '%'; dot.style.top = y + '%';
+    dot.style.setProperty('--sz', sz + 'px');
+    dot.style.setProperty('--t-c', t.color);
+    dot.style.setProperty('--state-c', stHex);
+    dot.innerHTML = `<span style="font-size:${Math.max(10, sz*.35)}px">${c.seal}</span>
+      <div class="qd-tip">${t.name} · ${t.str.toFixed(1)}% · 成熟 ${t.mat.toFixed(0)} · ${STATES[t.state].n}</div>`;
+    stage.appendChild(dot);
+  });
+}
+
+function renderSpectrumList(sorted){
+  const list = document.getElementById('specList');
+  const max = Math.max(...sorted.map(t => t.str), 18);
+  list.innerHTML = sorted.map((t,i) => {
+    const c = TALENT_CONTENT[t.id];
+    const st = STATES[t.state];
+    const stHex = stateColorHex(t.state);
+    // size of seal scales with strength
+    const sz = 28 + Math.round((t.str/max) * 18);
+    const sf = 12 + Math.round((t.str/max) * 6);
+    return `<div class="spec-row" style="--t-c:${t.color}; --state-c:${stHex}; --ssz:${sz}px; --ssf:${sf}px">
+      <div class="sr-rank">${String(i+1).padStart(2,'0')}</div>
+      <div class="sr-name">
+        <span class="seal">${c.seal}</span>
+        <span>${t.name}</span>
+        <span class="meta">${st.n}期</span>
+      </div>
+      <div class="sr-bar"><div class="fill" style="width:0%" data-w="${(t.str/max*100).toFixed(1)}"></div></div>
+      <div class="sr-state"><span class="pill">${t.str.toFixed(1)}%</span></div>
+    </div>`;
+  }).join('');
+  // animate fills
+  requestAnimationFrame(() => {
+    list.querySelectorAll('.fill').forEach((f,i) => {
+      setTimeout(() => f.style.width = f.dataset.w + '%', 60 + i * 50);
+    });
+  });
+}
+
+function renderRadar(sorted){
+  const wrap = document.getElementById('radarWrap');
+  const W = 480, H = 380, cx = W/2, cy = H/2, R = 140;
+  // 10 talents at 10 angles; angle by talent index (按 axis + pole 排列)
+  // 我们用 5 个轴的两端,每个轴一对相对方向
+  const axisOrder = [0,1,2,3,4];
+  // For each axis, +1 pole at top half, -1 pole at bottom half. 共 10 个点,均匀分布
+  const points = [];
+  axisOrder.forEach((ax, i) => {
+    const angleP = (i * 2 * Math.PI) / 5 - Math.PI/2;
+    const angleN = angleP + Math.PI;
+    const plus = TALENTS.find(t => t.axis === ax && t.pole === +1);
+    const minus = TALENTS.find(t => t.axis === ax && t.pole === -1);
+    points.push({ t:plus,  angle:angleP });
+    points.push({ t:minus, angle:angleN });
+  });
+  // strength to radius
+  const maxStr = Math.max(...sorted.map(t => t.str), 18);
+  // grid circles
+  let svg = `<svg class="radar-svg" viewBox="0 0 ${W} ${H}">`;
+  for(let g=1; g<=4; g++){
+    svg += `<circle cx="${cx}" cy="${cy}" r="${R*g/4}" fill="none" stroke="#e4d8c2" stroke-width="${g===4?1.5:.6}" stroke-dasharray="${g===4?'':'2,3'}"/>`;
+  }
+  // axes lines
+  points.forEach(p => {
+    const x = cx + Math.cos(p.angle) * R;
+    const y = cy + Math.sin(p.angle) * R;
+    svg += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e4d8c2" stroke-width=".5"/>`;
+  });
+  // polygon
+  const polyPts = points.map(p => {
+    const s = sorted.find(x => x.id === p.t.id);
+    const r = (s.str / maxStr) * R;
+    return `${cx + Math.cos(p.angle) * r},${cy + Math.sin(p.angle) * r}`;
+  }).join(' ');
+  svg += `<polygon points="${polyPts}" fill="rgba(91,108,255,.18)" stroke="${'#5b6cff'}" stroke-width="1.6"/>`;
+  // dots + labels
+  points.forEach(p => {
+    const s = sorted.find(x => x.id === p.t.id);
+    const r = (s.str / maxStr) * R;
+    const x = cx + Math.cos(p.angle) * r;
+    const y = cy + Math.sin(p.angle) * r;
+    const lx = cx + Math.cos(p.angle) * (R + 22);
+    const ly = cy + Math.sin(p.angle) * (R + 22);
+    svg += `<circle cx="${x}" cy="${y}" r="5" fill="${p.t.color}" stroke="#fff" stroke-width="1.5"/>`;
+    const anchor = Math.cos(p.angle) > 0.3 ? 'start' : (Math.cos(p.angle) < -0.3 ? 'end' : 'middle');
+    svg += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-size="11" font-family="Inter,sans-serif" font-weight="600" fill="${p.t.color}">${p.t.name}</text>`;
+    svg += `<text x="${lx}" y="${ly+13}" text-anchor="${anchor}" font-size="10" font-family="JetBrains Mono,monospace" fill="#9a8d7e">${s.str.toFixed(1)}%</text>`;
+  });
+  svg += `</svg>`;
+  wrap.innerHTML = svg;
+}
+
+function renderTalentDetails(sorted){
+  const wrap = document.getElementById('talentDetails');
+  wrap.innerHTML = '';
+  // top 1 primary
+  const t1 = sorted[0];
+  const c1 = TALENT_CONTENT[t1.id], g1 = GALLUP_CONTENT[t1.id], s1 = c1.states[t1.state];
+  const stateName = STATES[t1.state].n;
+  const tint = t1.color + '14';
+  const glow = t1.color + '40';
+  const card1 = document.createElement('div');
+  card1.className = 'td-primary';
+  card1.style.setProperty('--t-c', t1.color);
+  card1.style.setProperty('--t-tint', tint);
+  card1.style.setProperty('--t-glow', glow);
+  card1.innerHTML = `
+    <div class="td-primary-head">
+      <div>
+        <div class="td-eyebrow">主天赋 · TOP 01</div>
+        <h2 class="td-name">
+          <span class="seal-big">${c1.seal}</span>
+          ${t1.name}
+        </h2>
+        <span class="td-state-tag">${stateName}期 · ${s1.suffix}</span>
+        <p class="td-tag">${t1.tagline}</p>
+        <div class="td-meta">
+          <span>强度<b>${t1.str.toFixed(1)}%</b></span>
+          <span>成熟度<b>${t1.mat.toFixed(0)}</b></span>
+          <span>挣扎<b>${(t1.struggle*100).toFixed(0)}</b></span>
+        </div>
+      </div>
+      <div class="td-emblem">
+        ${t1.img ? `<img class="td-ip" src="${t1.img}" alt="${t1.name}" loading="eager"/><div class="td-seal-sm">${c1.seal}</div>` : `<div class="seal-xxl">${c1.seal}</div>`}
+      </div>
+    </div>
+    <div class="td-body">
+      <p class="td-essence">${g1 ? g1.howSucceed : c1.essence}</p>
+      <p class="td-origin">文化原型 · ${c1.origin}</p>
+
+      <div class="td-quote">
+        <div class="lab">当 前 状 态</div>
+        <div class="ttl">${t1.name} · ${s1.suffix}(${stateName}期)</div>
+        <p class="q">"${s1.quote}"</p>
+        <p class="desc">${s1.desc}</p>
+      </div>
+
+      ${g1 ? `
+      <div class="gallup">
+        <div class="gallup-h"><svg class="ic ic-lg"><use href="#i-spark"/></svg><span class="ttl">为什么你的「${t1.name}」是独特的</span><span class="anchor">#unique</span></div>
+        ${g1.uniqueParas.map((p,pi) => {
+          const tag = PARA_TAGS[pi % PARA_TAGS.length];
+          const div = pi > 0 ? `<div class="gallup-divider"></div>` : '';
+          return `${div}<div class="gallup-para" data-tag="${tag}"><span class="tag">${TAG_LABEL[tag]}</span>${formatBold(p)}</div>`;
+        }).join('')}
+
+        <div class="gallup-h"><svg class="ic ic-lg"><use href="#i-star"/></svg><span class="ttl">成功运用「${t1.name}」的原因</span><span class="anchor">#why</span></div>
+        <div class="success-reason">${g1.successReason}</div>
+
+        <div class="gallup-h"><svg class="ic ic-lg"><use href="#i-arrow-right"/></svg><span class="ttl">采取行动以发挥潜能</span><span class="anchor">#action</span></div>
+        <ul class="action-list">
+          ${g1.actions.map(a => `<li><svg class="ic lic"><use href="#i-arrow-right"/></svg>${formatBold(a)}</li>`).join('')}
+        </ul>
+
+        <div class="gallup-h"><svg class="ic ic-lg"><use href="#i-eye"/></svg><span class="ttl">留意盲点</span><span class="anchor">#blind</span></div>
+        <ul class="blind-list">
+          ${g1.blindspots.map(b => `<li><svg class="ic lic"><use href="#i-eye"/></svg>${formatBold(b)}</li>`).join('')}
+        </ul>
+      </div>` : ''}
+
+      <details class="manual-sec">
+        <summary><svg class="ic ic-lg"><use href="#i-package"/></svg> 天赋说明书 <svg class="ic chev"><use href="#i-chev-down"/></svg></summary>
+        <div class="manual-grid">
+          <div class="m-section"><h4><svg class="ic"><use href="#i-package"/></svg>出厂设置</h4>
+            <ul>${c1.manual.factory.map(x => `<li>${x}</li>`).join('')}</ul></div>
+          <div class="m-section"><h4><svg class="ic"><use href="#i-battery"/></svg>充电方式</h4>
+            <ul>${c1.manual.charge.map(x => `<li>${x}</li>`).join('')}</ul></div>
+          <div class="m-section"><h4><svg class="ic"><use href="#i-eye"/></svg>警告标识</h4>
+            <ul>${c1.manual.warnings.map(x => `<li>${x}</li>`).join('')}</ul></div>
+          <div class="m-section"><h4><svg class="ic"><use href="#i-layers"/></svg>内含组件</h4>
+            <ul>${c1.manual.components.map(x => `<li>${x}</li>`).join('')}</ul></div>
+        </div>
+      </details>
+    </div>
+  `;
+  wrap.appendChild(card1);
+
+  // top 2 / 3 compact
+  for(let i=1; i<3 && i<sorted.length; i++){
+    const t = sorted[i];
+    const c = TALENT_CONTENT[t.id];
+    const s = c.states[t.state];
+    const stName = STATES[t.state].n;
+    const card = document.createElement('div');
+    card.className = 'td-compact';
+    card.style.setProperty('--t-c', t.color);
+    card.style.setProperty('--t-glow', t.color + '40');
+    card.innerHTML = `
+      ${t.img
+        ? `<div class="tdc-ip-wrap"><img class="tdc-ip" src="${t.img}" alt="${t.name}" loading="lazy"/><div class="tdc-seal-mini">${c.seal}</div></div>`
+        : `<div class="tdc-seal">${c.seal}</div>`}
+      <div class="tdc-info">
+        <div class="tdc-eyebrow">${i===1 ? '辅助天赋 · TOP 02' : '次要天赋 · TOP 03'}</div>
+        <div class="tdc-name">${t.name}</div>
+        <div class="tdc-state">${s.suffix}(${stName}期)</div>
+        <div class="tdc-quote">"${s.quote}"</div>
+      </div>
+      <div class="tdc-pct">${t.str.toFixed(1)}%<small>成熟 ${t.mat.toFixed(0)}</small></div>
+    `;
+    wrap.appendChild(card);
+  }
+}
+
+function renderScenarioCards(scnDiag){
+  const wrap = document.getElementById('scnDiagnoses');
+  if(!scnDiag.length){
+    wrap.innerHTML = '<div style="color:var(--ink-3);font-size:13px">未选择应用场景</div>';
+    return;
+  }
+  wrap.innerHTML = scnDiag.map(d => {
+    const t1 = d.topFit[0].talent;
+    // 编一组动作建议 · 现在 / 下周 / 3个月
+    const actions = generateScnActions(d);
+    return `<div class="scn-card ${d.zoneClass}">
+      <div class="scn-zone">
+        <div class="em">${d.zoneEm}</div>
+        <div class="nm">${d.zoneLabel}</div>
+        <div class="sub">${d.scn.emoji} ${d.scn.name}</div>
+      </div>
+      <div class="scn-body">
+        <div class="scn-title">
+          <span class="se">${d.scn.emoji}</span>
+          <span class="sname">${d.scn.name}</span>
+        </div>
+        <p class="scn-summary">${d.summary}</p>
+        <div class="scn-actions">
+          ${actions.map(a => `<div class="scn-action">
+            <span class="when">${a.when}</span>
+            <span class="what">${formatBold(a.what)}</span>
+          </div>`).join('')}
+        </div>
+        <div class="scn-related">
+          ${d.topFit.map(tf => {
+            const c = TALENT_CONTENT[tf.talent.id];
+            return `<span class="rl" style="--t-c:${tf.talent.color}">
+              <span class="seal">${c.seal}</span>${tf.talent.name}
+              <span class="vals">${tf.str.toFixed(0)}% / 成熟${tf.mat.toFixed(0)}</span>
+            </span>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function generateScnActions(d){
+  const t1 = d.topFit[0].talent;
+  const t2 = d.topFit[1].talent;
+  if(d.zone === 'flow'){
+    return [
+      { when:'现在', what:`接更多这种场景 · 你的<b>${t1.name}</b>正在 sweet spot,不要让它闲置。` },
+      { when:'下周', what:`找一个能给你结构化反馈的人,把你做得好的部分讲给他听。` },
+      { when:'3 个月', what:`把这种场景的产出做成可分享的方法论或案例集,扩大影响半径。` },
+    ];
+  } else if(d.zone === 'frustration'){
+    return [
+      { when:'现在', what:`不要再硬扛 · 把任务拆到最小可完成单元,完成一个再下一个。` },
+      { when:'下周', what:`找一个已经在<b>${t1.name}</b>方向化形的人对练 / 复盘,补足成熟度短板。` },
+      { when:'3 个月', what:`系统化训练这条轴的技能,允许在中途公开承认"我还在练"。` },
+    ];
+  } else if(d.zone === 'dormant'){
+    return [
+      { when:'现在', what:`能转交就转交 · 这不是你的主战场,做了也消耗。` },
+      { when:'下周', what:`如果一定要你做,缩到最小范围,只负责"能驾驭的部分",其他外包。` },
+      { when:'3 个月', what:`复盘:这件事真的属于你的核心 OKR 吗?若不是,重新设计岗位边界。` },
+    ];
+  } else {
+    return [
+      { when:'现在', what:`先停下来 · 这件事既不是强项也没驾驭过,继续做只会加深挫败。` },
+      { when:'下周', what:`找合作者 / 工具 / 模板 · 用<b>${t1.name}</b>+<b>${t2.name}</b>之外的资源接管。` },
+      { when:'3 个月', what:`从你的"必做清单"里移除这类任务,重新设计角色。` },
+    ];
+  }
+}
+
+function renderDebug(sorted, algo){
+  const { raw, maturity, struggle, states } = algo;
+  document.getElementById('debugInfo').innerHTML = `
+    <div class="row"><b>8 维评分</b>M=${state.rates.M} A=${state.rates.A} P=${state.rates.P} F=${state.rates.F} E=${state.rates.E} C=${state.rates.C} S=${state.rates.S} R=${state.rates.R}</div>
+    <div class="row"><b>勾选</b>失败 ${state.scenarios.size} 项 · 情绪 ${state.emotions.size} 项 · 场景 ${state.appScenarios.length}</div>
+    <div class="row"><b>原始 raw</b>${TALENTS.map(t => `${t.name}:${raw[t.id].toFixed(2)}`).join(' · ')}</div>
+    <div class="row"><b>强度%</b>${sorted.map(t => `${t.name}:${t.str.toFixed(1)}`).join(' · ')}</div>
+    <div class="row"><b>成熟度</b>${TALENTS.map(t => `${t.name}:${maturity[t.id].toFixed(0)}`).join(' · ')}</div>
+    <div class="row"><b>挣扎</b>${TALENTS.map(t => `${t.name}:${struggle[t.id].toFixed(2)}`).join(' · ')}</div>
+    <div class="row"><b>状态</b>${TALENTS.map(t => `${t.name}:${STATES[states[t.id]].n}`).join(' · ')}</div>
+  `;
+}
+
+/* ═══════════════════ Copy report ═══════════════════ */
+document.getElementById('copyResult').addEventListener('click', async () => {
+  const algo = computeAlgorithmV5();
+  const sorted = TALENTS.map(t => ({...t, str:algo.strength[t.id], mat:algo.maturity[t.id], state:algo.states[t.id]})).sort((a,b)=>b.str-a.str);
+  const t1 = sorted[0], c1 = TALENT_CONTENT[t1.id], s1 = c1.states[t1.state];
+  const txt = [
+    `📋 行动力天赋采样报告 v5`, '',
+    `目标:${state.goal || '—'}`,
+    `已拖延:${state.time || '—'}`,
+    `原因:${Array.from(state.why).map(i => WHY_OPTIONS[i].t).join(' / ') || '—'}`, '',
+    `─── 天赋指纹 ───`,
+    `${sorted[0].name} · ${sorted[1].name} · ${sorted[2].name}`, '',
+    `─── 天赋光谱 ───`,
+    ...sorted.map((t,i) => `${i+1}. ${t.name} ${t.str.toFixed(1)}% · 成熟 ${t.mat.toFixed(0)} · ${STATES[t.state].n}`),
+    '',
+    `─── 主天赋详解 ───`,
+    `${t1.name} · ${s1.suffix}(${STATES[t1.state].n}期)`,
+    `"${s1.quote}"`,
+    s1.desc, '',
+    `─── 3 场景诊断 ───`,
+    ...algo.scnDiag.map(d => `${d.scn.emoji} ${d.scn.name} → ${d.zoneEm} ${d.zoneLabel}\n  ${d.summary}`),
+    '',
+    `生成于 ${new Date().toLocaleString('zh-CN')}`,
+  ].join('\n');
+  try { await navigator.clipboard.writeText(txt);
+    const btn = document.getElementById('copyResult'); const old = btn.innerHTML;
+    btn.innerHTML = '<svg class="ic ic-lg"><use href="#i-check"/></svg> 已复制';
+    setTimeout(()=>btn.innerHTML=old, 1800);
+  } catch(e){ alert(txt); }
+});
+
+</script>
+</body>
+</html>
